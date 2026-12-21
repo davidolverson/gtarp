@@ -107,15 +107,20 @@ local function deliverRow(row)
         print(('^1[palm6_store] purchase %s failed: %s^0'):format(row.purchase_id, why))
         return false
     end
+    local src = Bridge.SourceForAccount(row.account_type, row.account_id)
     local ok = db(function()
+        -- Status first: it only matches while this worker still holds the claim
+        -- (a requeue or a second claim changes the token), and it locks the row
+        -- until commit. The entitlement is then copied only from a row that is
+        -- 'delivered' under OUR token, so a claim lost meanwhile grants nothing.
         return MySQL.transaction.await({
-            { query = [[INSERT IGNORE INTO palm6_store_entitlements (purchase_id, account_type, account_id, sku, granted_at)
-                        SELECT purchase_id, account_type, account_id, sku, UTC_TIMESTAMP() FROM palm6_store_deliveries
-                        WHERE id = ? AND claim_token = ? AND status = 'delivering']], values = { row.id, tok } },
             { query = [[UPDATE palm6_store_deliveries SET status = 'delivered', delivered_at = UTC_TIMESTAMP(),
                         delivered_to = ?, last_error = NULL, updated_at = UTC_TIMESTAMP()
                         WHERE id = ? AND claim_token = ? AND status = 'delivering']],
               values = { row.account_type .. ':' .. row.account_id, row.id, tok } },
+            { query = [[INSERT IGNORE INTO palm6_store_entitlements (purchase_id, account_type, account_id, sku, granted_at)
+                        SELECT purchase_id, account_type, account_id, sku, UTC_TIMESTAMP() FROM palm6_store_deliveries
+                        WHERE id = ? AND claim_token = ? AND status = 'delivered']], values = { row.id, tok } },
         })
     end)
     if not ok then
@@ -124,7 +129,18 @@ local function deliverRow(row)
              { 'pending', 'delivery write failed; will retry' })
         return false
     end
-    local src = Bridge.SourceForAccount(row.account_type, row.account_id)
+    -- A transaction that commits can still have matched 0 rows (our claim was
+    -- taken over meanwhile: staff, or a stuck-row requeue). Only a row that is
+    -- 'delivered' under OUR token was delivered by this pass.
+    local mine = tonumber(db(function()
+        return MySQL.scalar.await(
+            "SELECT COUNT(*) FROM palm6_store_deliveries WHERE id = ? AND claim_token = ? AND status = 'delivered'",
+            { row.id, tok })
+    end)) or 0
+    if mine ~= 1 then
+        dbg(('claim on %s was taken over before the grant; nothing done by this pass'):format(row.purchase_id))
+        return false
+    end
     if src then
         Bridge.Notify(src, 'Store', ('Unlocked: %s'):format(Config.Catalog[row.sku].label), 'success')
     end
@@ -178,8 +194,30 @@ local function enabled()
     return GetConvar('palm6_store_platform', '') == Config.Platform
 end
 
+-- Rows left in 'delivering' (a crash, or a sweep that died part way). The
+-- grant and its status write are one transaction, so one without an
+-- entitlement provably was not granted: back to pending. One with an
+-- entitlement goes to review, never re-granted. `minutes` = how long a claim
+-- must have been idle; nil at restart (every claim belonged to the old process).
+local function recoverStuck(minutes)
+    local age, args = '', { Config.Platform }
+    if minutes then age = ' AND d.updated_at < UTC_TIMESTAMP() - INTERVAL ? MINUTE' args[2] = minutes end
+    local rv = db(function()
+        return MySQL.update.await(
+            "UPDATE palm6_store_deliveries d SET d.status = 'review', d.last_error = 'interrupted after grant; staff check', d.updated_at = UTC_TIMESTAMP() WHERE d.platform = ? AND d.status = 'delivering'" .. age .. " AND EXISTS (SELECT 1 FROM palm6_store_entitlements e WHERE e.purchase_id = d.purchase_id)",
+            args)
+    end)
+    local n = db(function()
+        return MySQL.update.await(
+            "UPDATE palm6_store_deliveries d SET d.status = 'pending', d.claim_token = NULL, d.last_error = 'interrupted; requeued', d.updated_at = UTC_TIMESTAMP() WHERE d.platform = ? AND d.status = 'delivering'" .. age .. " AND NOT EXISTS (SELECT 1 FROM palm6_store_entitlements e WHERE e.purchase_id = d.purchase_id)",
+            args)
+    end)
+    return tonumber(n) or 0, tonumber(rv) or 0
+end
+
 local function sweep()
     if not enabled() then return end
+    recoverStuck(tonumber(Config.StuckMinutes) or 10)
     for _, row in ipairs(queue("refund_requested = 1 AND status IN ('pending','delivered','failed','review')")) do
         refundRow(row)
     end
@@ -226,18 +264,9 @@ AddEventHandler('onResourceStart', function(resource)
         print(('[palm6_store] inert: convar palm6_store_platform is not %q'):format(Config.Platform))
         return
     end
-    local rv = db(function()
-        return MySQL.update.await(
-            "UPDATE palm6_store_deliveries d SET d.status = 'review', d.last_error = 'interrupted after grant; staff check', d.updated_at = UTC_TIMESTAMP() WHERE d.platform = ? AND d.status = 'delivering' AND EXISTS (SELECT 1 FROM palm6_store_entitlements e WHERE e.purchase_id = d.purchase_id)",
-            { Config.Platform })
-    end)
-    local n = db(function()
-        return MySQL.update.await(
-            "UPDATE palm6_store_deliveries d SET d.status = 'pending', d.claim_token = NULL, d.last_error = 'interrupted; requeued', d.updated_at = UTC_TIMESTAMP() WHERE d.platform = ? AND d.status = 'delivering' AND NOT EXISTS (SELECT 1 FROM palm6_store_entitlements e WHERE e.purchase_id = d.purchase_id)",
-            { Config.Platform })
-    end)
+    local n, rv = recoverStuck(nil)
     print(('[palm6_store] delivery queue online (platform %s); %d interrupted delivery(ies) requeued, %d sent to review')
-        :format(Config.Platform, tonumber(n) or 0, tonumber(rv) or 0))
+        :format(Config.Platform, n, rv))
     Bridge.OnPlayerLoaded(function() sweepLocked() end)
     CreateThread(function()
         while true do

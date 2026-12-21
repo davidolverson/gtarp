@@ -20,6 +20,13 @@ No client, no real Discord identifier, no payment provider (checkout stays off).
   S8 refund lands right after delivery -> next sweep revokes
   S9 two purchases of one SKU, refund one -> account keeps the SKU; refund both -> it does not
   S10 dispute won -> new purchase_id -> entitled again; the revoked row is never un-revoked
+  S11 an ordinary sweep (no restart) recovers rows idle in 'delivering' past StuckMinutes: no
+      entitlement -> requeued and delivered once; entitlement -> review; a fresh claim is left alone
+  S13 slow worker (PALM6 WEB condition): worker 1 claims, its row is requeued, worker 2 claims and
+      delivers, then worker 1 finishes -> 1 entitlement, 1 toast, worker 2's write kept; variant:
+      requeued then refunded and cancelled before worker 1 finishes -> never granted
+  S12 the claim is taken over between claim and grant: the grant transaction commits but matches
+      nothing -> no entitlement, no "Unlocked" toast; later recovered and delivered once, with a toast
   Restart: a delivery left mid-claim (status 'delivering', no entitlement: the state a crash
      between claim and transaction leaves) is requeued and delivered once; a 'delivering' row
      that already has an entitlement goes to review and is never granted again; every status
@@ -46,9 +53,13 @@ block = r"""
  do
    for _,s in ipairs({__DDL__}) do q(s) end
    local acct={[61]='100000000000000061',[62]='100000000000000062',[63]='100000000000000063'}
-   local notes,onNotify={},nil
+   local notes,onNotify,onLookup={},nil,nil
    Bridge.GetAccounts=function(i) return acct[i] and {{type='discord',id=acct[i]}} or {} end
-   Bridge.SourceForAccount=function(t,id) for s,a in pairs(acct) do if t=='discord' and a==id then return s end end end
+   -- onLookup: runs when delivery looks the buyer up, i.e. after the claim and before the grant
+   Bridge.SourceForAccount=function(t,id)
+     if onLookup then local f=onLookup onLookup=nil f() end
+     for s,a in pairs(acct) do if t=='discord' and a==id then return s end end
+   end
    Bridge.OnPlayerLoaded=function() end
    Bridge.Notify=function(i,_,msg) notes[#notes+1]={i,msg} if onNotify then local f=onNotify onNotify=nil f() end end
    mod='store'
@@ -156,6 +167,55 @@ block = r"""
      sweep()
      assert(row('o10:business-starter-pack').status=='delivered' and has(61,'business-starter-pack') and row('o8:business-starter-pack').status=='revoked' and ent('o8:business-starter-pack',true)==0,'S10')
      print('LAB_STORE_REDELIVER_PASS dispute won: new purchase_id delivered, old row still revoked')
+     -- S11 recovery inside an ordinary sweep
+     ins('o14:founder-supporter',B,'founder-supporter') ins('o15:vehicle-cosmetic-pass',B,'vehicle-cosmetic-pass') ins('o16:business-starter-pack',B,'business-starter-pack')
+     update("UPDATE palm6_store_deliveries SET status='delivering',claim_token='dead',attempts=1,updated_at=UTC_TIMESTAMP()-INTERVAL 30 MINUTE WHERE purchase_id IN ('o14:founder-supporter','o15:vehicle-cosmetic-pass')")
+     update("INSERT INTO palm6_store_entitlements (purchase_id,account_type,account_id,sku,granted_at) VALUES ('o15:vehicle-cosmetic-pass','discord',?,'vehicle-cosmetic-pass',UTC_TIMESTAMP())",{B})
+     update("UPDATE palm6_store_deliveries SET status='delivering',claim_token='live',attempts=1,updated_at=UTC_TIMESTAMP() WHERE purchase_id='o16:business-starter-pack'")
+     sweep()
+     local a14,a15,a16=row('o14:founder-supporter'),row('o15:vehicle-cosmetic-pass'),row('o16:business-starter-pack')
+     assert(a14.status=='delivered' and a14.attempts==2 and ent('o14:founder-supporter')==1,'S11 stale ungranted claim requeued and delivered once')
+     assert(a15.status=='review' and ent('o15:vehicle-cosmetic-pass')==1 and a15.attempts==1,'S11 stale granted claim -> review, not re-granted')
+     assert(a16.status=='delivering' and a16.claim_token=='live' and ent('o16:business-starter-pack')==0,'S11 fresh claim left alone')
+     print('LAB_STORE_STUCK_SWEEP_PASS ordinary sweep: stale ungranted claim requeued + delivered once (attempts 2), stale granted claim -> review, fresh claim untouched')
+     update("UPDATE palm6_store_deliveries SET status='pending',claim_token=NULL WHERE purchase_id='o16:business-starter-pack'") sweep()
+     assert(row('o16:business-starter-pack').status=='delivered','o16 delivered')
+     -- S12 claim taken over between claim and grant
+     ins('o13:vehicle-cosmetic-pass',A,'vehicle-cosmetic-pass')
+     local before=#notes
+     onLookup=function() update("UPDATE palm6_store_deliveries SET claim_token='taken' WHERE purchase_id='o13:vehicle-cosmetic-pass' AND status='delivering'") end
+     sweep()
+     local x=row('o13:vehicle-cosmetic-pass')
+     local toasts=0 for k=before+1,#notes do if notes[k][2]:find('Vehicle Cosmetic Pass',1,true) then toasts=toasts+1 end end
+     assert(x.status=='delivering' and x.claim_token=='taken' and ent('o13:vehicle-cosmetic-pass')==0 and toasts==0,'S12 no grant, no toast ('..toasts..' toasts)')
+     update("UPDATE palm6_store_deliveries SET updated_at=UTC_TIMESTAMP()-INTERVAL 30 MINUTE WHERE purchase_id='o13:vehicle-cosmetic-pass'")
+     before=#notes sweep()
+     x=row('o13:vehicle-cosmetic-pass') toasts=0 for k=before+1,#notes do if notes[k][2]:find('Vehicle Cosmetic Pass',1,true) then toasts=toasts+1 end end
+     assert(x.status=='delivered' and x.attempts==2 and ent('o13:vehicle-cosmetic-pass')==1 and toasts==1,'S12 recovered, delivered once, one toast')
+     print('LAB_STORE_NO_FALSE_TOAST_PASS claim taken over before the grant: transaction matched nothing, no entitlement, no toast; recovered later: delivered once, 1 toast')
+     -- S13 slow worker: requeue + second claim while worker 1 is between claim and grant
+     ins('o17:founder-supporter',C,'founder-supporter')
+     local snap
+     before=#notes
+     onLookup=function()
+       update("UPDATE palm6_store_deliveries SET status='pending',claim_token=NULL,last_error='interrupted; requeued' WHERE purchase_id='o17:founder-supporter' AND status='delivering'")
+       sweep() -- worker 2
+       snap=row('o17:founder-supporter')
+     end
+     sweep() -- worker 1
+     local y=row('o17:founder-supporter') toasts=0 for k=before+1,#notes do if notes[k][2]:find('Founder',1,true) then toasts=toasts+1 end end
+     assert(snap and snap.status=='delivered' and snap.attempts==2,'S13 worker 2 delivered')
+     assert(y.status=='delivered' and y.claim_token==snap.claim_token and y.attempts==2 and ent('o17:founder-supporter')==1 and toasts==1,'S13 slow worker granted nothing and showed nothing ('..toasts..' toasts)')
+     -- variant: requeued, refunded and cancelled before worker 1 finishes
+     ins('o18:founder-supporter',C,'founder-supporter')
+     onLookup=function()
+       update("UPDATE palm6_store_deliveries SET status='pending',claim_token=NULL WHERE purchase_id='o18:founder-supporter' AND status='delivering'")
+       refund('o18:founder-supporter') sweep()
+     end
+     sweep()
+     local z=row('o18:founder-supporter')
+     assert(z.status=='cancelled' and ent('o18:founder-supporter')==0,'S13 refunded-meanwhile row never granted by the slow worker')
+     print('LAB_STORE_SLOW_WORKER_PASS claim, requeue, second claim delivers, slow first worker finishes: 1 entitlement, 1 toast; requeued+refunded meanwhile: cancelled, never granted')
      -- state a crash leaves: claimed, no entitlement; and an interrupted revoke
      ins('o11:founder-supporter',B,'founder-supporter')
      update("UPDATE palm6_store_deliveries SET status='delivering',claim_token='crashed',attempts=1 WHERE purchase_id='o11:founder-supporter'")
@@ -181,7 +241,8 @@ block = r"""
      local entd=tonumber(scalar([[SELECT COUNT(*) FROM lab_store_ent_snapshot s JOIN palm6_store_entitlements e ON e.purchase_id=s.purchase_id
        WHERE s.purchase_id<>'o12:founder-supporter' AND s.active<>(e.revoked_at IS NULL)]]))
      assert(entd==0,'restart: entitlements changed '..entd)
-     assert(has(61,'founder-supporter') and has(61,'business-starter-pack') and not has(61,'vehicle-cosmetic-pass'),'restart: unlocks')
+     -- A: founder (o1), starter pack (o10), vehicle pass (o13 via S12; o9a/o9b revoked). B: vehicle pass from o15, which is in review with its entitlement active (it did land)
+     assert(has(61,'founder-supporter') and has(61,'business-starter-pack') and has(61,'vehicle-cosmetic-pass') and has(62,'vehicle-cosmetic-pass'),'restart: unlocks')
      print('LAB_STORE_RESTART_PASS ungranted interrupted delivery requeued + delivered once (attempts 2), granted one -> review (attempts 1, not re-granted), settled rows and entitlements unchanged, unlocks intact')
      -- every delivered row has exactly one active entitlement; revoked/cancelled/failed/pending rows have none
      local bad=tonumber(scalar([[SELECT COUNT(*) FROM palm6_store_deliveries d

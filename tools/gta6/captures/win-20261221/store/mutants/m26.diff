@@ -1,0 +1,11 @@
+--- <REPO>/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:28:00.421657100 -0600
++++ <REPO-lab6>/mut8-m26/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:30:17.140831100 -0600
+@@ -137,7 +137,7 @@
+             "SELECT COUNT(*) FROM palm6_store_deliveries WHERE id = ? AND claim_token = ? AND status = 'delivered'",
+             { row.id, tok })
+     end)) or 0
+-    if mine ~= 1 then
++    if false then
+         dbg(('claim on %s was taken over before the grant; nothing done by this pass'):format(row.purchase_id))
+         return false
+     end

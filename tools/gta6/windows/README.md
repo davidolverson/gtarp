@@ -317,9 +317,9 @@ The lab loads that table's DDL verbatim (`tools/gta6/vendor/palm6-web-0007_store
 
 `palm6_store` (new resource) and `sql/0050_store_entitlements.sql` (new, game-owned):
 - **Account-level unlocks.** Each delivered purchase becomes an entitlement row keyed by `purchase_id` (UNIQUE). An account has a SKU while any of its entitlements for that SKU is not revoked. Game features ask `exports.palm6_store:HasEntitlement(src, sku)`.
-- **Delivery.** The claim is the contract's query (`platform='vimp' AND status='pending' AND refund_requested=0`, new token, attempts+1). Then one transaction inserts the entitlement (only while the claim holds) and marks the row delivered. Both writes land or neither does, so a purchase can never be granted twice.
+- **Delivery.** The claim is the contract's query (`platform='vimp' AND status='pending' AND refund_requested=0`, new token, attempts+1). Then one transaction first marks the row delivered `WHERE id AND status='delivering' AND claim_token` (this locks the row) and then copies the entitlement only from a row that is `delivered` under this worker's token. A worker whose claim was requeued, re-claimed or cancelled meanwhile grants nothing (PALM6 WEB's condition; both tables are InnoDB). The "Unlocked" toast shows only when the row reached `delivered` under this worker's token.
 - **Refund.** One transaction sets `revoked` (it was granted) or `cancelled` (it was not) and revokes only this purchase's entitlement. Other purchases of the same SKU keep the unlock (contract rule 6). A `failed` or `review` row with a refund becomes `cancelled` only when no entitlement ever existed; otherwise it is left for staff.
-- **Restart.** A row left in `delivering` with no entitlement goes back to `pending` (provably ungranted). One with an entitlement goes to `review`, never re-granted.
+- **Stuck claims.** Every sweep (not only restart) recovers rows idle in `delivering` longer than `Config.StuckMinutes` (10): no entitlement → `pending` (provably ungranted), entitlement → `review`, never re-granted. At restart the same recovery runs with no age limit. PALM6 WEB accepted this as contract rule 5 (`docs/STORE-DESIGN.md` @d055abe).
 - **Columns written** on the web's table: status, attempts, claim_token, delivered_to, last_error, delivered_at, revoked_at, updated_at only. That matches the web's column grants. The grants themselves were verified by PALM6 WEB; this lab connects as the lab6 owner and does not enforce them.
 - **Scope.** v1 SKUs only (founder-supporter, business-starter-pack, vehicle-cosmetic-pass). No cash, currency, random or Rockstar items. Bundles are expanded by the web. qty ≠ 1, an unknown SKU or a non-Discord account become `failed` with a fixed, staff-safe error.
 - **FiveM guard.** Every entry point is inert unless the server sets `set palm6_store_platform vimp`. The read filter and the claim both require `platform='vimp'`. The 0050 table is deliberately NOT in `palm6_dbmigrate`, which targets the FiveM production DB. `custom.cfg` does not ensure `palm6_store`.
@@ -337,12 +337,15 @@ The lab loads that table's DDL verbatim (`tools/gta6/vendor/palm6-web-0007_store
 | S8 refund right after delivery | `LAB_STORE_REFUND_AFTER_PASS`: revoked next sweep, unlock gone, repeat no-op | TESTED |
 | S9 two purchases of one SKU, refund one, then both | `LAB_STORE_SHARED_SKU_PASS` | TESTED |
 | S10 dispute won: new purchase_id | `LAB_STORE_REDELIVER_PASS`: delivered; the old row stays revoked | TESTED |
+| S11 ordinary sweep, rows idle in `delivering` 30 min: one ungranted, one granted, one fresh | `LAB_STORE_STUCK_SWEEP_PASS`: requeued + delivered once (attempts 2); granted → review, not re-granted; fresh claim untouched | TESTED (idle time staged by backdating `updated_at`) |
+| S12 claim taken over between claim and grant | `LAB_STORE_NO_FALSE_TOAST_PASS`: grant matched nothing, no entitlement, no toast; recovered later, delivered once with one toast | TESTED (takeover forced by a hook) |
+| S13 PALM6 WEB's slow worker: claim, requeue, second claim delivers, first worker finishes; variant requeued + refunded + cancelled first | `LAB_STORE_SLOW_WORKER_PASS`: 1 entitlement, 1 toast, second worker's write kept; refunded variant cancelled, never granted | TESTED (interleaving forced by a hook) |
 | Restart | `LAB_STORE_RESTART_PASS`: ungranted interrupted row requeued and delivered once (attempts 2); granted one sent to review (not re-granted); settled rows and entitlements unchanged | TESTED (the interrupted states are staged in the DB as a crash leaves them) |
 | Reconciliation | `LAB_STORE_RECONCILE_PASS`: delivered ↔ active entitlement 1:1, no orphan entitlements, no cancelled row ever granted | TESTED |
 | Reading a real player's Discord id on VI:MP | the 0.3.6 server binary lists a `discord:` identifier kind and `GetPlayerIdentifierByType`; never read from a client | CLIENT-BLOCKED |
 | Web column grants enforced against the game user | verified by PALM6 WEB on MariaDB 10.11; not in this lab | SIMULATED here |
 
-Both boots `wrapper_rc=0` (`store/`). DB readback is in `store/evidence-boot2.txt`.
+Both boots `wrapper_rc=0` (`store/`, run store8 on the committed code). DB readback is in `store/evidence-boot2.txt`. Mutants m25-m27 were built from a working tree that also held an unfinished, not-yet-committed staff tooling block (it only registers commands and exports); m19-m24 are from the previous commit's code.
 
 Mutants (`store/mutants/`):
 
@@ -355,6 +358,9 @@ Mutants (`store/mutants/`):
 | m22b | read filter and claim both without platform | FAIL rc 1 at `S5 fivem row untouched` |
 | m23 | no qty check | FAIL rc 1 at `S4 ... delivered` |
 | m24 | restart requeues every interrupted row, granted or not | FAIL rc 1 at `restart: granted interrupted delivery -> review, not re-granted` |
+| m25 | ordinary sweep does not recover stuck claims | FAIL rc 1 at `S11 stale ungranted claim requeued and delivered once` |
+| m26 | toast even when the grant matched nothing | FAIL rc 1 at `S12 no grant, no toast (1 toasts)` |
+| m27 | grant ignores whether this worker still holds the claim | FAIL rc 1 at `S12 no grant, no toast (0 toasts)`: the takeover in S12 is the same hole, so it trips before S13 |
 | control | `palm6_store_platform` convar unset | inert, nothing delivered, rc 1 at `S1` |
 
 The first m21 attempt survived because the mutation was inert (the join already restricts to the purchase). It was redone on the join. The first run's log was overwritten by the rerun in the same run dir; its result (rc 0) is recorded only here.

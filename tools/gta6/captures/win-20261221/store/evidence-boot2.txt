@@ -1,24 +1,29 @@
-# lab6 evidence store4 boot2 live 2026-12-21T22:15:45Z
+# lab6 evidence store8 boot2 live 2026-12-21T22:35:37Z
+## PID 30980 mariadbd elevated=1 integrity=0x3000
+TCP LISTEN 127.0.0.1:33977 pid=30980
 ## PID 40580 mariadbd elevated=0 integrity=0x2000
 TCP LISTEN 127.0.0.1:33306 pid=40580
-## PID 28736 vimp-server elevated=0 integrity=0x2000
-TCP LISTEN 127.0.0.1:7788 pid=28736
-UDP 127.0.0.1:7788 pid=28736
-## PID 39284 node elevated=0 integrity=0x2000
+## PID 48012 vimp-server elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:7788 pid=48012
+UDP 127.0.0.1:7788 pid=48012
+## PID 41564 node elevated=0 integrity=0x2000
 ## netstat -ano (lab ports 7788, 33306)
-TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       28736
+TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       48012
 TCP    127.0.0.1:33306        0.0.0.0:0              LISTENING       40580
-TCP    127.0.0.1:33306        127.0.0.1:62145        ESTABLISHED     40580
-TCP    127.0.0.1:33306        127.0.0.1:65406        TIME_WAIT       0
-TCP    127.0.0.1:33306        127.0.0.1:65408        TIME_WAIT       0
-TCP    127.0.0.1:58488        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:62145        127.0.0.1:33306        ESTABLISHED     39284
-TCP    127.0.0.1:63675        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:63677        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:65406        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:65407        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:65408        127.0.0.1:33306        TIME_WAIT       0
-UDP    127.0.0.1:7788         *:*                                    28736
+TCP    127.0.0.1:33306        127.0.0.1:58447        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:58451        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:61248        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:64680        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:64681        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:64683        TIME_WAIT       0
+TCP    127.0.0.1:58447        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:58453        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:61248        127.0.0.1:33306        ESTABLISHED     41564
+TCP    127.0.0.1:61369        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:61370        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:61371        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:64680        127.0.0.1:33306        TIME_WAIT       0
+UDP    127.0.0.1:7788         *:*                                    48012
 ## MariaDB (root option file, values only)
 version=10.11.20-MariaDB bind_address=127.0.0.1 port=33306 skip_networking=OFF
 account lab6@127.0.0.1
@@ -49,6 +54,12 @@ o8:business-starter-pack	o8	vimp	business-starter-pack	revoked	1	1	NULL	discord:
 o9a:vehicle-cosmetic-pass	o9a	vimp	vehicle-cosmetic-pass	revoked	1	1	NULL	discord:100000000000000061	1	1
 o9b:vehicle-cosmetic-pass	o9b	vimp	vehicle-cosmetic-pass	revoked	1	1	NULL	discord:100000000000000061	1	1
 o10:business-starter-pack	o10	vimp	business-starter-pack	delivered	0	1	NULL	discord:100000000000000061	1	0
+o14:founder-supporter	o14	vimp	founder-supporter	delivered	0	2	NULL	discord:100000000000000062	1	0
+o15:vehicle-cosmetic-pass	o15	vimp	vehicle-cosmetic-pass	review	0	1	interrupted after grant; staff check	NULL	0	0
+o16:business-starter-pack	o16	vimp	business-starter-pack	delivered	0	2	NULL	discord:100000000000000062	1	0
+o13:vehicle-cosmetic-pass	o13	vimp	vehicle-cosmetic-pass	delivered	0	2	NULL	discord:100000000000000061	1	0
+o17:founder-supporter	o17	vimp	founder-supporter	delivered	0	2	NULL	discord:100000000000000063	1	0
+o18:founder-supporter	o18	vimp	founder-supporter	cancelled	1	1	NULL	NULL	0	0
 o11:founder-supporter	o11	vimp	founder-supporter	delivered	0	2	NULL	discord:100000000000000062	1	0
 o12:founder-supporter	o12	vimp	founder-supporter	review	0	1	interrupted after grant; staff check	NULL	0	0
 purchase_id	account_id	sku	active
@@ -69,5 +80,10 @@ o8:business-starter-pack	100000000000000061	business-starter-pack	0
 o9a:vehicle-cosmetic-pass	100000000000000061	vehicle-cosmetic-pass	0
 o9b:vehicle-cosmetic-pass	100000000000000061	vehicle-cosmetic-pass	0
 o10:business-starter-pack	100000000000000061	business-starter-pack	1
+o15:vehicle-cosmetic-pass	100000000000000062	vehicle-cosmetic-pass	1
+o14:founder-supporter	100000000000000062	founder-supporter	1
+o16:business-starter-pack	100000000000000062	business-starter-pack	1
+o13:vehicle-cosmetic-pass	100000000000000061	vehicle-cosmetic-pass	1
+o17:founder-supporter	100000000000000063	founder-supporter	1
 o12:founder-supporter	100000000000000063	founder-supporter	1
 o11:founder-supporter	100000000000000062	founder-supporter	1

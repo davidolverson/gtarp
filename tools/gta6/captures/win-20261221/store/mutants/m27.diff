@@ -1,0 +1,16 @@
+--- <REPO>/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:28:00.421657100 -0600
++++ <REPO-lab6>/mut8-m27/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:30:17.142944700 -0600
+@@ -116,11 +116,11 @@
+         return MySQL.transaction.await({
+             { query = [[UPDATE palm6_store_deliveries SET status = 'delivered', delivered_at = UTC_TIMESTAMP(),
+                         delivered_to = ?, last_error = NULL, updated_at = UTC_TIMESTAMP()
+-                        WHERE id = ? AND claim_token = ? AND status = 'delivering']],
++                        WHERE id = ? AND ? IS NOT NULL]],
+               values = { row.account_type .. ':' .. row.account_id, row.id, tok } },
+             { query = [[INSERT IGNORE INTO palm6_store_entitlements (purchase_id, account_type, account_id, sku, granted_at)
+                         SELECT purchase_id, account_type, account_id, sku, UTC_TIMESTAMP() FROM palm6_store_deliveries
+-                        WHERE id = ? AND claim_token = ? AND status = 'delivered']], values = { row.id, tok } },
++                        WHERE id = ? AND ? IS NOT NULL]], values = { row.id, tok } },
+         })
+     end)
+     if not ok then

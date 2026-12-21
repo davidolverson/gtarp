@@ -6,6 +6,10 @@ Config.Debug = false
 -- Delivery does not need the buyer online: it unlocks on the account.
 Config.PollSeconds = 30
 
+-- A claim idle in 'delivering' longer than this is recovered by the next
+-- sweep: requeued if nothing was granted, sent to review if it was.
+Config.StuckMinutes = 10
+
 -- Only rows for this platform are ever read. The web store writes 'vimp'.
 -- A FiveM server must never consume this queue (Cfx.re allows only Tebex as a
 -- payment provider for FiveM).
