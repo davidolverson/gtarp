@@ -357,7 +357,7 @@ Mutants (`store/mutants/`):
 | m24 | restart requeues every interrupted row, granted or not | FAIL rc 1 at `restart: granted interrupted delivery -> review, not re-granted` |
 | control | `palm6_store_platform` convar unset | inert, nothing delivered, rc 1 at `S1` |
 
-The first m21 attempt survived because the mutation was inert (the join already restricts to the purchase). It was redone on the join; both logs are kept.
+The first m21 attempt survived because the mutation was inert (the join already restricts to the purchase). It was redone on the join. The first run's log was overwritten by the rerun in the same run dir; its result (rc 0) is recorded only here.
 
 Gaps:
 - No staff screen for `review` or `failed` rows (the web doc lists this too).
