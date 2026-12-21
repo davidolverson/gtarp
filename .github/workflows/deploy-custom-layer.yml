@@ -9,12 +9,12 @@ name: Deploy custom layer
 #     deploy — the DB is NEVER touched by CI; apply those manually.
 # See DEPLOY.md for setup, required secrets, and toggles.
 
+# FROZEN 2026-12-21 (GTA VI-only decision; Kai ruling D1 = freeze). Pushes to
+# main no longer deploy: the live FiveM server keeps running on the code it
+# has. A deploy now happens only when someone runs this workflow by hand
+# (Actions > Deploy custom layer > Run workflow). Last FiveM state of main is
+# tagged fivem-final-2026-12-21. Plan: docs/GTA6-FIVEM-CUT-PREP.md.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'resources/**'
-      - 'custom.cfg'
   workflow_dispatch:
 
 # Never run two deploys at once; queue the newest, cancel an in-flight one.
