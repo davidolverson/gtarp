@@ -604,17 +604,23 @@ RegisterNetEvent('palm6_gangs:withdraw', function(amount)
         Bridge.Notify(src, 'Vault', 'Only officers and above can withdraw.', 'error'); return
     end
 
-    -- Atomic guarded decrement — succeeds (affected==1) only if the balance was
-    -- sufficient AT commit time. This is the double-withdraw / overdraft guard:
-    -- two same-tick withdraws can never both pass.
-    local affected = 0
-    pcall(function()
-        affected = MySQL.update.await(
-            'UPDATE palm6_gangs SET vault_balance = vault_balance - ? WHERE id = ? AND vault_balance >= ?',
-            { amount, mr.gang_id, amount })
+    -- Compare and swap so each log entry reports the balance at its own
+    -- debit. Retry only confirmed contention, never an ambiguous SQL failure.
+    local ok, newBal, reason = pcall(function()
+        for _ = 1, 8 do
+            local row = MySQL.single.await('SELECT vault_balance FROM palm6_gangs WHERE id = ?', { mr.gang_id })
+            local before = row and tonumber(row.vault_balance)
+            if not before or before < amount then return nil, 'The vault does not have that much.' end
+            local changed = MySQL.update.await(
+                'UPDATE palm6_gangs SET vault_balance = vault_balance - ? WHERE id = ? AND vault_balance = ? AND vault_balance >= ?',
+                { amount, mr.gang_id, before, amount })
+            if changed == 1 then return before - amount end
+            if changed ~= 0 then error('unknown vault update result') end
+        end
+        return nil, 'Vault busy. Please retry.'
     end)
-    if affected ~= 1 then
-        Bridge.Notify(src, 'Vault', 'The vault does not have that much.', 'error'); return
+    if not ok or newBal == nil then
+        Bridge.Notify(src, 'Vault', reason or 'Vault update unconfirmed. Contact staff.', 'error'); return
     end
     -- Vault debited; pay the player. If the payout fails, put it back so money
     -- is never destroyed.
@@ -624,11 +630,6 @@ RegisterNetEvent('palm6_gangs:withdraw', function(amount)
         end)
         Bridge.Notify(src, 'Vault', 'Withdrawal failed — nothing was taken.', 'error'); return
     end
-    local newBal = 0
-    pcall(function()
-        local r = MySQL.single.await('SELECT vault_balance FROM palm6_gangs WHERE id = ?', { mr.gang_id })
-        newBal = r and tonumber(r.vault_balance) or 0
-    end)
     logVault(mr.gang_id, cid, 'withdraw', amount, newBal)
     Bridge.Notify(src, 'Vault', ('Withdrew $%d. Vault balance: $%d.'):format(amount, newBal), 'success')
     pushMenu(src)
