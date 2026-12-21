@@ -3,8 +3,7 @@ Usage: python3 tools/gta6/courier_lab.py /tmp/new-lab
 Use fresh local-only server directories. Copy each generated p6lab folder into
 server/resources (VI:MP, ensure oxmysql then p6lab), resources (FasterMP)
 or plugins (ReVIvedMP). Start twice and check the console.
-First boot expects PALM6_PASS 12. PALM6_UNPAID_COMPLETE flags a known failed
-bank credit after a committed delivery. Second boot expects PALM6_RESTART_PASS.
+First boot expects PALM6_PAYOUT_PASS. Second boot expects PALM6_RESTART_PASS.
 Never install on a live server. Only SQLite postings persist. Synthetic players,
 balances, event dispatch and coordinates. No client, expiry worker or network test.
 """
@@ -21,28 +20,35 @@ local RegisterCommand,AddEventHandler,CreateThread,exports,TriggerClientEvent=no
 local Bridge={
  GetCitizenId=function(i) return 'p'..i end,
  ChargeBank=function(i,n) if bank[i]<n then return false end bank[i]=bank[i]-n return true end,
- CreditBank=function(i,n) bank[i]=bank[i]+n end,
- CreditBankByCitizenId=function(id,n) local i=tonumber(id:sub(2)) bank[i]=bank[i]+n end,
+ CreditBank=function(i,n) bank[i]=bank[i]+n return true end,
+ CreditBankByCitizenId=function(id,n) local i=tonumber(id:sub(2)) bank[i]=bank[i]+n return true end,
  Notify=noop, GetCoords=function() return {x=pos} end,
  Distance=function(a,b) return math.abs(a.x-b.x) end
 }
 local function all() return MySQL.query.await('SELECT * FROM courier_postings ORDER BY id',{}) end
 MySQL.query.await([[CREATE TABLE IF NOT EXISTS courier_postings (
-id INTEGER PRIMARY KEY, poster_citizenid TEXT, courier_citizenid TEXT,
+id INTEGER PRIMARY KEY, payout_pending INTEGER DEFAULT 0, poster_citizenid TEXT, courier_citizenid TEXT,
 bounty INTEGER, pickup_x REAL,pickup_y REAL,pickup_z REAL,dropoff_x REAL,dropoff_y REAL,dropoff_z REAL,
 label TEXT,status TEXT,created_at TEXT,accepted_at TEXT,completed_at TEXT)]],{})
 local prior=all()
-if #prior>0 then
- assert(#prior==3 and prior[1].status=='complete' and prior[2].status=='cancelled','unexpected state')
- print('PALM6_RESTART_PASS')
- return
-end
 -- CONFIG_HERE
 -- SERVER_HERE
 local function fire(i,k,v) source=i events['palm6_courier:'..k](v) rows=all() end
 local function post(n) fire(1,'post',{bounty=n,pickup={x=1,y=0,z=0},dropoff={x=0,y=0,z=0}}) end
 local count=0
 local function check(ok,name) assert(ok,name) count=count+1 end
+if #prior>0 then
+ assert(#prior==4 and prior[1].status=='complete' and prior[2].status=='cancelled')
+ local calls=0
+ Bridge.CreditBank=function() calls=calls+1 return true end
+ pos=0
+ fire(2,'complete',4)
+ assert(calls==0 and rows[4].payout_pending==1)
+ fire(2,'complete',3) fire(2,'complete',3)
+ assert(calls==1 and rows[3].status=='complete')
+ print('PALM6_RESTART_PASS')
+ return
+end
 post(1) check(#rows==0 and bank[1]==1000,'bounds')
 post(1500) check(#rows==0 and bank[1]==1000,'funds')
 post(100) check(bank[1]==900 and rows[1].status=='open','escrow')
@@ -61,7 +67,11 @@ print('PALM6_PASS '..count)
 
 Bridge.CreditBank=function() return false end
 post(100) fire(2,'accept',3) fire(2,'complete',3) fire(2,'complete',3)
-if rows[3].status=='complete' and bank[2]==1100 then print('PALM6_UNPAID_COMPLETE') else print('PALM6_REVIEW_FAULT') end
+assert(rows[3].status=='taken' and rows[3].payout_pending==0 and bank[2]==1100)
+Bridge.CreditBank=function() error('unknown outcome') end
+post(100) fire(2,'accept',4) fire(2,'complete',4)
+assert(rows[4].payout_pending==1 and rows[4].status=='taken')
+print('PALM6_PAYOUT_PASS')
 """
 REV_SQL = r"""local unpackArgs=table.unpack or unpack
 local function query(sql,p) return db.query(sql,unpackArgs(p)) end
@@ -80,7 +90,7 @@ local MySQL={
 def build(out):
     script = HARNESS.replace("-- CONFIG_HERE", (ROOT / "shared/config.lua").read_text())
     script = script.replace("-- SERVER_HERE", (ROOT / "server/main.lua").read_text())
-    script = script.replace("courier_postings", "palm6_lab_postings_v3")
+    script = script.replace("courier_postings", "palm6_lab_postings_v4")
     out.mkdir(parents=True, exist_ok=False)
     for engine in ("vimp", "fastermp", "revivedmp"):
         dest = out / engine / "p6lab"
@@ -101,15 +111,3 @@ server_script 'server.lua'
 
 if __name__ == "__main__":
     build(Path(sys.argv[1]))
-
-# Linux test run 2026-12-21 on 9d596bbb23315dca939a60a4d55aca90dcf0e5b7
-# vi = VI:MP v0.3.6, fast = FasterMP p11.202, rev = ReVIvedMP 0.1.169
-# vi/log:[19:38:06] [p6lab] PALM6_PASS 12
-# vi/log:[19:38:06] [p6lab] PALM6_UNPAID_COMPLETE
-# fast/log:19:38:06 [p6lab] PALM6_PASS 12
-# fast/log:19:38:06 [p6lab] PALM6_UNPAID_COMPLETE
-# rev/log:PALM6_PASS 12
-# rev/log:PALM6_UNPAID_COMPLETE
-# vi/log:[19:38:10] [p6lab] PALM6_RESTART_PASS
-# fast/log:19:38:10 [p6lab] PALM6_RESTART_PASS
-# rev/log:PALM6_RESTART_PASS
