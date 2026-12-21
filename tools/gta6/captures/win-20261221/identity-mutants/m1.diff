@@ -1,0 +1,4 @@
+130c130
+<     local ok, credited = pcall(Bridge.CreditBank, src, row.bounty, 'courier-payout:' .. id, citizenid)
+---
+>     local ok, credited = pcall(Bridge.CreditBank, src, row.bounty, 'courier-payout:' .. id)

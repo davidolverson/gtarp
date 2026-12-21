@@ -1,0 +1,45 @@
+# lab6 evidence identity boot2 live 2026-12-21T20:40:37Z
+## PID 40580 mariadbd elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:33306 pid=40580
+## PID 42888 vimp-server elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:7788 pid=42888
+UDP 127.0.0.1:7788 pid=42888
+## PID 56956 node elevated=0 integrity=0x2000
+## netstat -ano (lab ports 7788, 33306)
+TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       42888
+TCP    127.0.0.1:33306        0.0.0.0:0              LISTENING       40580
+TCP    127.0.0.1:33306        127.0.0.1:54758        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:54759        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:54760        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:56365        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:65036        ESTABLISHED     40580
+TCP    127.0.0.1:52048        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:52049        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:52050        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:54758        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:54759        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:54760        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:56365        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:56366        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:56367        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:65036        127.0.0.1:33306        ESTABLISHED     56956
+UDP    127.0.0.1:7788         *:*                                    42888
+## MariaDB (root option file, values only)
+version=10.11.20-MariaDB bind_address=127.0.0.1 port=33306 skip_networking=OFF
+account lab6@127.0.0.1
+GRANT USAGE ON *.* TO `lab6`@`127.0.0.1` IDENTIFIED BY PASSWORD 'REDACTED'
+GRANT ALL PRIVILEGES ON `lab6`.* TO `lab6`@`127.0.0.1`
+## readback as lab6: SELECT id,status,payout_pending,courier_citizenid,label FROM courier_postings ORDER BY id; SELECT owner,qty AS bank FROM lab_items WHERE item='bank' ORDER BY owner;
+id	status	payout_pending	courier_citizenid	label
+1	complete	0	lab2	Package
+2	complete	0	lab3	identity
+3	complete	0	lab3	identity
+4	complete	0	lab3	identity
+5	complete	0	lab3	identity
+6	complete	0	lab3	identity
+owner	bank
+1	9650
+2	100
+3	250
+4	0
+5	0

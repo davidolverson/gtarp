@@ -1,0 +1,4 @@
+109c109
+<     if not row or row.status ~= 'taken' or row.courier_citizenid ~= citizenid then
+---
+>     if not row or row.status ~= 'taken' then
