@@ -1,0 +1,12 @@
+diff -ru <REPO>/resources/[custom]/palm6_store/server/main.lua resources/[custom]/palm6_store/server/main.lua
+--- <REPO>/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:58:30.262751900 -0600
++++ resources/[custom]/palm6_store/server/main.lua	2026-12-21 17:01:08.764147400 -0600
+@@ -439,7 +439,7 @@
+         -- oxmysql returns TINYINT(1) as a boolean: normalise every flag/count
+         local refund = (r.refund_requested == true or tonumber(r.refund_requested) == 1) and 1 or 0
+         lines[#lines + 1] = ('%s %s %s refund=%d granted=%d active=%d attempts=%d %s'):format(
+-            r.purchase_id, r.sku, r.status, refund, tonumber(r.granted) or 0, tonumber(r.active) or 0,
++            r.purchase_id, r.sku, r.status, r.refund_requested, tonumber(r.granted) or 0, tonumber(r.active) or 0,
+             tonumber(r.attempts) or 0, r.last_error or '')
+     end
+     if #lines == 0 then lines[1] = 'nothing needs review' end

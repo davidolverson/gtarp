@@ -1,37 +1,36 @@
-# lab6 evidence staff1 boot1 live 2026-12-21T22:39:27Z
-## PID 30980 mariadbd elevated=1 integrity=0x3000
-TCP LISTEN 127.0.0.1:33977 pid=30980
+# lab6 evidence staff3 boot1 live 2026-12-21T23:00:13Z
 ## PID 40580 mariadbd elevated=0 integrity=0x2000
 TCP LISTEN 127.0.0.1:33306 pid=40580
-## PID 55916 vimp-server elevated=0 integrity=0x2000
-TCP LISTEN 127.0.0.1:7788 pid=55916
-UDP 127.0.0.1:7788 pid=55916
-## PID 31528 node elevated=0 integrity=0x2000
+## PID 39408 vimp-server elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:7788 pid=39408
+UDP 127.0.0.1:7788 pid=39408
+## PID 23412 node elevated=0 integrity=0x2000
 ## netstat -ano (lab ports 7788, 33306)
-TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       55916
+TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       39408
 TCP    127.0.0.1:33306        0.0.0.0:0              LISTENING       40580
-TCP    127.0.0.1:33306        127.0.0.1:52210        ESTABLISHED     40580
-TCP    127.0.0.1:33306        127.0.0.1:56666        TIME_WAIT       0
-TCP    127.0.0.1:33306        127.0.0.1:56667        TIME_WAIT       0
-TCP    127.0.0.1:33306        127.0.0.1:56668        TIME_WAIT       0
-TCP    127.0.0.1:33306        127.0.0.1:58675        ESTABLISHED     40580
-TCP    127.0.0.1:33306        127.0.0.1:58676        ESTABLISHED     40580
-TCP    127.0.0.1:33306        127.0.0.1:58677        ESTABLISHED     40580
-TCP    127.0.0.1:33306        127.0.0.1:58678        ESTABLISHED     40580
-TCP    127.0.0.1:33306        127.0.0.1:58679        ESTABLISHED     40580
-TCP    127.0.0.1:33306        127.0.0.1:58680        ESTABLISHED     40580
-TCP    127.0.0.1:33306        127.0.0.1:58681        ESTABLISHED     40580
-TCP    127.0.0.1:52210        127.0.0.1:33306        ESTABLISHED     31528
-TCP    127.0.0.1:56666        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:56668        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:58675        127.0.0.1:33306        ESTABLISHED     31528
-TCP    127.0.0.1:58676        127.0.0.1:33306        ESTABLISHED     31528
-TCP    127.0.0.1:58677        127.0.0.1:33306        ESTABLISHED     31528
-TCP    127.0.0.1:58678        127.0.0.1:33306        ESTABLISHED     31528
-TCP    127.0.0.1:58679        127.0.0.1:33306        ESTABLISHED     31528
-TCP    127.0.0.1:58680        127.0.0.1:33306        ESTABLISHED     31528
-TCP    127.0.0.1:58681        127.0.0.1:33306        ESTABLISHED     31528
-UDP    127.0.0.1:7788         *:*                                    55916
+TCP    127.0.0.1:33306        127.0.0.1:53755        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:53762        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:53763        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:53765        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:53766        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:53767        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:53768        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:53769        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:58336        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:58339        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:58340        TIME_WAIT       0
+TCP    127.0.0.1:53755        127.0.0.1:33306        ESTABLISHED     23412
+TCP    127.0.0.1:53762        127.0.0.1:33306        ESTABLISHED     23412
+TCP    127.0.0.1:53763        127.0.0.1:33306        ESTABLISHED     23412
+TCP    127.0.0.1:53765        127.0.0.1:33306        ESTABLISHED     23412
+TCP    127.0.0.1:53766        127.0.0.1:33306        ESTABLISHED     23412
+TCP    127.0.0.1:53767        127.0.0.1:33306        ESTABLISHED     23412
+TCP    127.0.0.1:53768        127.0.0.1:33306        ESTABLISHED     23412
+TCP    127.0.0.1:53769        127.0.0.1:33306        ESTABLISHED     23412
+TCP    127.0.0.1:58336        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:58339        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:58340        127.0.0.1:33306        TIME_WAIT       0
+UDP    127.0.0.1:7788         *:*                                    39408
 ## MariaDB (root option file, values only)
 version=10.11.20-MariaDB bind_address=127.0.0.1 port=33306 skip_networking=OFF
 account lab6@127.0.0.1
@@ -75,6 +74,9 @@ t4:founder-supporter	t4	vimp	founder-supporter	cancelled	1	1	x	NULL	0	0
 t5:business-starter-pack	t5	vimp	business-starter-pack	cancelled	0	1	NULL	NULL	0	0
 t6:founder-supporter	t6	vimp	founder-supporter	delivered	0	2	NULL	discord:100000000000000062	1	0
 t7:vehicle-cosmetic-pass	t7	vimp	vehicle-cosmetic-pass	cancelled	1	0	NULL	NULL	0	0
+t8:business-starter-pack	t8	vimp	business-starter-pack	cancelled	0	1	NULL	NULL	0	0
+t9:founder-supporter	t9	vimp	founder-supporter	cancelled	0	1	NULL	NULL	0	0
+t10:vehicle-cosmetic-pass	t10	vimp	vehicle-cosmetic-pass	delivered	0	2	NULL	discord:100000000000000062	1	0
 o11:founder-supporter	o11	vimp	founder-supporter	delivering	0	1	NULL	NULL	0	0
 o12:founder-supporter	o12	vimp	founder-supporter	delivering	0	1	NULL	NULL	0	0
 purchase_id	account_id	sku	active
@@ -104,6 +106,7 @@ t1:founder-supporter	100000000000000063	founder-supporter	1
 t3:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	0
 t2:business-starter-pack	100000000000000063	business-starter-pack	1
 t6:founder-supporter	100000000000000062	founder-supporter	1
+t10:vehicle-cosmetic-pass	100000000000000062	vehicle-cosmetic-pass	1
 o12:founder-supporter	100000000000000063	founder-supporter	1
 purchase_id	action	from_status	to_status	staff	note	stamped
 t1:founder-supporter	confirm	review	delivered	discord:100000000000000063	checked the grant log line2	1
@@ -111,4 +114,7 @@ t3:vehicle-cosmetic-pass	revoke	review	revoked	discord:100000000000000063	refund
 t4:founder-supporter	cancel	failed	cancelled	discord:100000000000000063	NULL	1
 t2:business-starter-pack	requeue	review	pending	discord:100000000000000063	NULL	1
 t5:business-starter-pack	cancel	review	cancelled	discord:100000000000000063	never landed	1
-t6:founder-supporter	requeue	review	pending	staff2	NULL	1
+t6:founder-supporter	requeue	review	pending	discord:100000000000000063	NULL	1
+t8:business-starter-pack	cancel	review	cancelled	console	console check	1
+t9:founder-supporter	cancel	review	cancelled	discord:100000000000000061	group grant	1
+t10:vehicle-cosmetic-pass	requeue	review	pending	discord:100000000000000063	NULL	1

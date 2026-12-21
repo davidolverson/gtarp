@@ -28,6 +28,13 @@ No client, no real Discord identifier, no payment provider (checkout stays off).
   T1-T7 staff tooling (boot 1): review list, audited resolve per action with each guard, a
       non-staff player refused, two staff resolving one row at once, zero-drift reconciliation
       with each drift kind injected and detected
+  T6 exports: Resolve takes a source, never a staff name (a free-text name, a string '0' and a
+      non-staff source are refused, no audit); with palm6_store_platform switched off at runtime
+      every export is inert; console resolves are audited as 'console'
+  T7 REAL ACE on the VI:MP server: the real bridge (Bridge.IsStaff/StaffId from sv_framework.lua)
+      against add_ace / add_principal lines in server.cfg. Granted via group, granted directly and
+      not granted, on all three commands; the audit carries the identifier derived from the source.
+      Stand-in: the player's identifiers (no client), so GetPlayerIdentifiers is stubbed for 61-63.
   S12 the claim is taken over between claim and grant: the grant transaction commits but matches
       nothing -> no entitlement, no "Unlocked" toast; later recovered and delivered once, with a toast
   Restart: a delivery left mid-claim (status 'delivering', no entitlement: the state a crash
@@ -43,6 +50,8 @@ import sys
 runpy.run_path(str(Path(__file__).with_name('city.py')), run_name='__main__')
 R = Path('resources/[custom]/palm6_store')
 store = (R / 'shared/config.lua').read_text() + '\n' + (R / 'server/main.lua').read_text()
+bridge_src = (R / 'bridge/sv_framework.lua').read_text()
+assert ']==]' not in bridge_src
 def stmts(f):
     return [s.strip() for s in re.sub(r'--[^\n]*', '', Path(f).read_text()).split(';') if s.strip()]
 web = [s for s in stmts('tools/gta6/vendor/palm6-web-0007_store.sql') if '`palm6_store_deliveries`' in s]
@@ -240,18 +249,18 @@ block = r"""
      print('LAB_STORE_STAFF_LIST_PASS review/failed rows listed with granted/active counts; delivered rows not listed')
      -- T2 each action with its guard
      local ok,msg
-     ok=resolve('discord:'..C,'t2:business-starter-pack','confirm','') assert(not ok,'T2 confirm refused: never granted')
-     ok=resolve('discord:'..C,'t1:founder-supporter','cancel','') assert(not ok,'T2 cancel refused: it was granted')
-     ok=resolve('discord:'..C,'t1:founder-supporter','revoke','') assert(not ok,'T2 revoke refused: not refunded')
-     ok=resolve('discord:'..C,'t4:founder-supporter','requeue','') assert(not ok,'T2 requeue refused: refunded')
-     ok=resolve('discord:'..C,'t1:founder-supporter','bogus','') assert(not ok,'T2 unknown action refused')
+     ok=resolve(63,'t2:business-starter-pack','confirm','') assert(not ok,'T2 confirm refused: never granted')
+     ok=resolve(63,'t1:founder-supporter','cancel','') assert(not ok,'T2 cancel refused: it was granted')
+     ok=resolve(63,'t1:founder-supporter','revoke','') assert(not ok,'T2 revoke refused: not refunded')
+     ok=resolve(63,'t4:founder-supporter','requeue','') assert(not ok,'T2 requeue refused: refunded')
+     ok=resolve(63,'t1:founder-supporter','bogus','') assert(not ok,'T2 unknown action refused')
      assert(audits('t1:founder-supporter')==0 and audits('t2:business-starter-pack')==0 and audits('t4:founder-supporter')==0,'T2 refusals write no audit')
-     ok,msg=resolve('discord:'..C,'t1:founder-supporter','confirm','checked the grant log\nline2') assert(ok,'T2 confirm landed row: '..tostring(msg))
+     ok,msg=resolve(63,'t1:founder-supporter','confirm','checked the grant log\nline2') assert(ok,'T2 confirm landed row: '..tostring(msg))
      local t1=row('t1:founder-supporter') assert(t1.status=='delivered' and t1.claim_token==nil and ent('t1:founder-supporter',true)==1,'T2 confirm -> delivered, token released')
-     ok=resolve('discord:'..C,'t1:founder-supporter','confirm','') assert(not ok and audits('t1:founder-supporter')==1,'T2 confirm twice refused, one audit')
-     ok=resolve('discord:'..C,'t3:vehicle-cosmetic-pass','revoke','refund') assert(ok and row('t3:vehicle-cosmetic-pass').status=='revoked' and ent('t3:vehicle-cosmetic-pass',true)==0 and ent('t3:vehicle-cosmetic-pass')==1,'T2 revoke -> revoked, entitlement revoked')
-     ok=resolve('discord:'..C,'t4:founder-supporter','cancel','') assert(ok and row('t4:founder-supporter').status=='cancelled','T2 cancel never-granted failed row')
-     ok=resolve('discord:'..C,'t2:business-starter-pack','requeue','') assert(ok and row('t2:business-starter-pack').status=='pending','T2 requeue never-granted review row')
+     ok=resolve(63,'t1:founder-supporter','confirm','') assert(not ok and audits('t1:founder-supporter')==1,'T2 confirm twice refused, one audit')
+     ok=resolve(63,'t3:vehicle-cosmetic-pass','revoke','refund') assert(ok and row('t3:vehicle-cosmetic-pass').status=='revoked' and ent('t3:vehicle-cosmetic-pass',true)==0 and ent('t3:vehicle-cosmetic-pass')==1,'T2 revoke -> revoked, entitlement revoked')
+     ok=resolve(63,'t4:founder-supporter','cancel','') assert(ok and row('t4:founder-supporter').status=='cancelled','T2 cancel never-granted failed row')
+     ok=resolve(63,'t2:business-starter-pack','requeue','') assert(ok and row('t2:business-starter-pack').status=='pending','T2 requeue never-granted review row')
      sweep() assert(row('t2:business-starter-pack').status=='delivered' and ent('t2:business-starter-pack')==1,'T2 requeued row delivered once')
      local a=MySQL.single.await("SELECT * FROM palm6_store_audit WHERE purchase_id='t1:founder-supporter'")
      assert(a.action=='confirm' and a.from_status=='review' and a.to_status=='delivered' and a.staff=='discord:'..C and a.note=='checked the grant log line2' and a.at~=nil,'T2 audit row content (control chars stripped)')
@@ -270,7 +279,7 @@ block = r"""
      -- T4 two staff resolving one row at once
      ins('t6:founder-supporter',B,'founder-supporter') setrow('t6:founder-supporter',"status='review',attempts=1")
      local wins,done=0,0
-     for k=1,2 do startWorker(function() local r=resolve('staff'..k,'t6:founder-supporter',k==1 and 'cancel' or 'requeue','') if r then wins=wins+1 end done=done+1 end) end
+     for k=1,2 do startWorker(function() local r=resolve(63,'t6:founder-supporter',k==1 and 'cancel' or 'requeue','') if r then wins=wins+1 end done=done+1 end) end
      for _=1,200 do if done==2 then break end Wait(25) end
      assert(done==2 and wins==1 and audits('t6:founder-supporter')==1,'T4 exactly one of two concurrent resolutions applied ('..wins..' wins)')
      print('LAB_STORE_STAFF_RACE_PASS two staff on one row at once: one applied, one refused, one audit row')
@@ -292,6 +301,47 @@ block = r"""
      local r2=recon() assert(r2.drift==0 and r2.awaiting==0,'T5 clean after sweep')
      cmds.storerecon(0,{})
      print(('LAB_STORE_STAFF_RECON_PASS clean drift 0 (review %d); each of 5 drift kinds injected alone -> detected as exactly 1; unsettled refund counted as awaiting, not drift'):format(r2.review))
+     -- T6 export guards
+     ins('t8:business-starter-pack',B,'business-starter-pack') setrow('t8:business-starter-pack',"status='review',attempts=1")
+     ok,msg=resolve('discord:'..C,'t8:business-starter-pack','cancel','') assert(not ok and msg=='staff only','T6 free-text staff name refused: '..tostring(msg))
+     ok=resolve('0','t8:business-starter-pack','cancel','') assert(not ok,'T6 string "0" is not the console')
+     ok=resolve(62,'t8:business-starter-pack','cancel','') assert(not ok,'T6 non-staff source refused')
+     assert(audits('t8:business-starter-pack')==0 and row('t8:business-starter-pack').status=='review','T6 refusals left no trace')
+     SetConvar('palm6_store_platform','off')
+     local okc,msgc=resolve(0,'t8:business-starter-pack','cancel','') local lr,rc=listReview(10),recon()
+     SetConvar('palm6_store_platform','vimp')
+     assert(not okc and msgc:find('inert',1,true) and lr==nil and rc==nil,'T6 inert store: every export refuses')
+     ok=resolve(0,'t8:business-starter-pack','cancel','console check')
+     local a8=MySQL.single.await("SELECT * FROM palm6_store_audit WHERE purchase_id='t8:business-starter-pack'")
+     assert(ok and a8 and a8.staff=='console','T6 console resolve audited as console')
+     print('LAB_STORE_STAFF_EXPORT_PASS Resolve export takes a source: free-text name, string "0", non-staff source refused with no audit; convar off -> all 3 exports inert; console audited as console')
+     -- T7 real ACE (server.cfg: add_ace identifier.discord:..63 direct; add_principal ..61 -> group.lab6staff -> allow)
+     local fakeIds=function(src) local a=acct[tonumber(src)] if not a then return {} end return {'discord:'..a,'license:lab'..src} end
+     local env=setmetatable({GetPlayerIdentifiers=fakeIds,
+       GetPlayerIdentifierByType=function(src,t) for _,i in ipairs(fakeIds(src)) do if i:sub(1,#t+1)==t..':' then return i end end end},{__index=_G})
+     local chunk=assert(load(__BRIDGE__,'@palm6_store/bridge/sv_framework.lua','t',env)) chunk()
+     local real=env.Bridge
+     local raw={} for _,pr in ipairs({'identifier.discord:'..A,'identifier.discord:'..B,'identifier.discord:'..C}) do raw[#raw+1]=pr:sub(-2)..'='..tostring(IsPrincipalAceAllowed(pr,'palm6.store.staff')) end
+     local stubIs,stubId=Bridge.IsStaff,Bridge.StaffId
+     Bridge.IsStaff,Bridge.StaffId=real.IsStaff,real.StaffId
+     assert(real.IsStaff(61)==true and real.IsStaff(63)==true and real.IsStaff(62)==false,'T7 real ACE verdicts')
+     ins('t9:founder-supporter',B,'founder-supporter') setrow('t9:founder-supporter',"status='review',attempts=1")
+     ins('t10:vehicle-cosmetic-pass',B,'vehicle-cosmetic-pass') setrow('t10:vehicle-cosmetic-pass',"status='review',attempts=1")
+     local r0,n0=#replies,#notes
+     cmds.storereview(62,{}) cmds.storerecon(62,{}) cmds.storeresolve(62,{'t9:founder-supporter','cancel','x'})
+     local denied=0 for k=n0+1,#notes do if notes[k][1]==62 and notes[k][2]=='Staff only.' then denied=denied+1 end end
+     assert(#replies==r0 and denied==3 and row('t9:founder-supporter').status=='review' and audits('t9:founder-supporter')==0,'T7 not-granted principal refused on all 3 commands')
+     cmds.storereview(61,{}) local sawList=false for k=r0+1,#replies do if replies[k][1]==61 and replies[k][2]:find('t9:founder-supporter',1,true) then sawList=true end end
+     cmds.storerecon(61,{}) local sawRecon=false for k=r0+1,#replies do if replies[k][1]==61 and replies[k][2]:find('^drift ') then sawRecon=true end end
+     cmds.storeresolve(61,{'t9:founder-supporter','cancel','group','grant'})
+     local a9=MySQL.single.await("SELECT * FROM palm6_store_audit WHERE purchase_id='t9:founder-supporter'")
+     assert(sawList and sawRecon and a9 and a9.staff=='discord:'..A and row('t9:founder-supporter').status=='cancelled','T7 group-granted principal: all 3 commands, audit discord:..61')
+     cmds.storeresolve(63,{'t10:vehicle-cosmetic-pass','requeue'})
+     local a10=MySQL.single.await("SELECT * FROM palm6_store_audit WHERE purchase_id='t10:vehicle-cosmetic-pass'")
+     assert(a10 and a10.staff=='discord:'..C and row('t10:vehicle-cosmetic-pass').status=='pending','T7 directly granted principal: audit discord:..63')
+     Bridge.IsStaff,Bridge.StaffId=stubIs,stubId
+     sweep()
+     print('LAB_STORE_STAFF_ACE_PASS real VI:MP ACE ('..table.concat(raw,' ')..'): not granted (..62) refused on storereview/storerecon/storeresolve; group-granted (..61) ran all 3, audit staff discord:..61; direct grant (..63) audit discord:..63')
      -- state a crash leaves: claimed, no entitlement; and an interrupted revoke
      ins('o11:founder-supporter',B,'founder-supporter')
      update("UPDATE palm6_store_deliveries SET status='delivering',claim_token='crashed',attempts=1 WHERE purchase_id='o11:founder-supporter'")
@@ -335,4 +385,5 @@ block = r"""
 """
 block = block.replace('__DDL__', ','.join('[[' + s + ']]' for s in ddl))
 block = block.replace('-- embed store\n', store + '\n')
+block = block.replace('__BRIDGE__', '[==[' + bridge_src + ']==]')
 path.write_text("local startWorker=CreateThread\n" + code.replace(marker, block + marker))

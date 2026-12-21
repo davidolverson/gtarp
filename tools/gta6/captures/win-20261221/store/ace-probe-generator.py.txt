@@ -1,0 +1,25 @@
+import runpy,sys
+from pathlib import Path
+runpy.run_path(str(Path(__file__).with_name('city.py')), run_name='__main__')
+path = Path(sys.argv[1]) / 'server.lua'
+code = path.read_text(); marker = " print('P6_OPERATOR_READY')\n"
+block = r"""
+ do
+   local names={'IsPlayerAceAllowed','IsPrincipalAceAllowed','ExecuteCommand','SetConvar','GetConvar','GetPlayerIdentifierByType','GetPlayerIdentifiers','GetNumPlayerIdentifiers','GetPlayerIdentifier','RegisterCommand','GetPlayers','GetCurrentResourceName','load'}
+   for _,n in ipairs(names) do print('PROBE_NATIVE '..n..' '..type(_G[n])) end
+   local P=IsPrincipalAceAllowed
+   if P then
+     for _,pr in ipairs({'identifier.discord:100000000000000063','identifier.discord:100000000000000061','identifier.discord:100000000000000062','group.lab6staff','resource.citylab'}) do
+       local ok,r=pcall(P,pr,'palm6.store.staff') print('PROBE_ACE '..pr..' '..tostring(ok)..' '..tostring(r))
+     end
+   end
+   if IsPlayerAceAllowed then local ok,r=pcall(IsPlayerAceAllowed,0,'palm6.store.staff') print('PROBE_PLAYERACE src0 '..tostring(ok)..' '..tostring(r))
+     ok,r=pcall(IsPlayerAceAllowed,'0','palm6.store.staff') print('PROBE_PLAYERACE src"0" '..tostring(ok)..' '..tostring(r))
+     ok,r=pcall(IsPlayerAceAllowed,999,'palm6.store.staff') print('PROBE_PLAYERACE src999 '..tostring(ok)..' '..tostring(r)) end
+   if ExecuteCommand then local ok,e=pcall(ExecuteCommand,'add_ace identifier.discord:100000000000000064 palm6.store.staff allow') print('PROBE_EXEC '..tostring(ok)..' '..tostring(e))
+     Wait(200) if P then print('PROBE_ACE_AFTER_EXEC 64 '..tostring(P('identifier.discord:100000000000000064','palm6.store.staff'))) end end
+   if SetConvar then local ok,e=pcall(SetConvar,'palm6_store_platform','off') print('PROBE_SETCONVAR '..tostring(ok)..' '..tostring(e)..' now='..GetConvar('palm6_store_platform','')) pcall(SetConvar,'palm6_store_platform','vimp') end
+   print('PROBE_DONE')
+ end
+"""
+path.write_text("local startWorker=CreateThread\n" + code.replace(marker, block + marker))

@@ -1,0 +1,79 @@
+[22:56:46] VI:MP server "lab6 private" v0.3.6 on 127.0.0.1:7788 (protocol 2, 20 Hz, range 300 m, max 32)
+[22:56:46] pvp: rule on (vimp_pvp); hits capped at 250 damage, 20/s, 1000 m; /passive, /pvp, /pvp status
+[22:56:46] clients: VI:MP 0.3.6 or newer (vimp_min_client_version; off lets in any)
+[22:56:46] server log: on: this console also goes to server\server-logs\2026-12-21_22-56-46.log (UTC name; 0 MB there of 500, vimp_server_log_total_mb)
+[22:56:46] integrity: players' games report their program files; only VI:MP's own in mods, nothing unsigned from outside the game's folder (0 allowed, 0 blocked by server.cfg)
+[22:56:46] resources: made a new key in <LAB>\staff2\server\resources.key; keep this file (back it up, copy it when you move the server) and keep it private: a new key makes every player download the resources again
+[22:56:46] resource oxmysql: 1 server script(s), 5 client file(s)
+[22:56:46] resource citylab: 2 server script(s), 4 client file(s)
+[22:56:46] database: server\vimp.db (SQLite; server KVP, VimpDbQuery and the oxmysql resource)
+[22:56:48] started oxmysql
+[22:56:48] [js] Node.js v24.14.0 runs the resources' server JavaScript (vimp_js)
+[22:56:48] started citylab
+[22:56:48] 2 resource(s), 6 convar(s); client files: 311.4 KB
+[22:56:48] features: none (chat, playerlist, playernames, playerblips: on while a resource of that name runs)
+[22:56:48] masterlist: off (set sv_master 1 in server.cfg to be listed)
+[22:56:48] loop: up to 64 datagram(s) a pass (vimp_recv_batch), waiting no longer than until the next tick
+[22:56:48] world: on: 12:00, the weather is am_sunny
+[22:56:49] [oxmysql] [10.11.20-MariaDB] Database server connection established!
+[22:56:50] [citylab] LABUI {"title":"gangs","accent":"#D6A950","rows":["Gang management","Create a gang Found your own crew"],"single":false,"action":"show","tag":"gangs"}
+[22:56:51] [citylab] LABUI {"title":"gangs","accent":"#D6A950","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $0","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"single":false,"action":"show","tag":"gangs"}
+[22:56:51] [citylab] LABUI {"title":"gangs","accent":"#D6A950","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $700","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"single":false,"action":"show","tag":"gangs"}
+[22:56:52] [citylab] LAB_GANG_PASS
+[22:56:52] [citylab] [palm6_courier] loaded 1 open postings
+[22:56:52] [citylab] [palm6_courier] loaded 0 open postings
+[22:56:53] [citylab] LABUI {"title":"gangs","accent":"#D6A950","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $500","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"single":false,"action":"show","tag":"gangs"}
+[22:56:53] [citylab] [palm6_economy] scoreboard online — /economy aggregates the crime economy for staff
+[22:56:53] [citylab] LABUI {"title":"Palm6 crime economy","accent":"#D6A950","rows":["laundering:  offline","seizure:     offline","numbers:     offline","protection:  offline","loanshark:   offline","smuggling:   offline","drugs:       offline","gangs:       1 gang(s), 1 member(s), $500 in vaults, top rep 0","market:      offline","-- dirty minted ~$0 | removed (laundered+forfeited) ~$0 | net in play ~$0","   (net excludes recipe bank-robbery minting + black-market spend)"],"single":false,"action":"show","tag":"economy"}
+[22:56:53] [citylab] LAB_ECONOMY_PASS
+[22:56:53] [citylab] [palm6_mdt] desk online — 0 active BOLO(s), 0 active warrant(s), 0 report(s), 0 booking(s), 0 call(s)/24h; contract built-in defaults, case system offline, call log ON
+[22:56:54] [citylab] LABUI {"title":"mdt","accent":"#D6A950","rows":["#1 [59m left] Harbor vehicle notice — Tester 2","/boloclear [#] to resolve"],"single":false,"action":"show","tag":"mdt"}
+[22:56:54] [citylab] LABUI {"title":"inventory","accent":"#D6A950","rows":["MDT Tablet","Weight: 700 g","Quantity: 1"],"single":false,"action":"show","tag":"inventory"}
+[22:56:54] [citylab] LAB_MDT_INVENTORY_PASS
+[22:56:54] [citylab] [palm6_store] delivery queue online (platform vimp); 0 interrupted delivery(ies) requeued, 0 sent to review
+[22:56:55] [citylab] LAB_STORE_DELIVER_PASS offline account delivered once (attempts 1), unlock visible online on that account only, replay no-op
+[22:56:56] [citylab] LAB_STORE_REPLAY_PASS same purchase_id inserted twice: 1 row, 1 entitlement
+[22:56:58] [citylab] LAB_STORE_CONCURRENT_PASS 8 concurrent sweeps x 10 rows: 10 entitlements, every row claimed once; InnoDB deadlock victims (lost claims, retried): 0
+[22:56:58] 0 player(s) [], 0 entities | in 0 pkt/s | out 0 pkt/s, 0.0 KB/s | loop: longest pass 221.8 ms, tick up to 196.7 ms late, up to 0 datagram(s) a pass
+[22:56:58] [citylab] [palm6_store] purchase o4:founder-supporter failed: qty must be 1 in v1
+[22:56:58] [citylab] [palm6_store] purchase o4:gold-coins failed: unknown sku
+[22:56:59] [citylab] [palm6_store] purchase o4b:founder-supporter failed: unsupported account type
+[22:56:59] [citylab] LAB_STORE_REJECT_PASS qty 2 / unknown sku / license account -> failed (staff-safe errors), nothing granted; refunded failed row -> cancelled
+[22:57:00] [citylab] LAB_STORE_PLATFORM_PASS fivem row never read (pending, 0 attempts)
+[22:57:00] [citylab] LAB_STORE_REFUND_BEFORE_PASS refunded before delivery: cancelled, never entitled
+[22:57:01] [citylab] LAB_STORE_REFUND_RACE_PASS refund landed between read and claim: claim refused, then cancelled, never entitled
+[22:57:02] [citylab] LAB_STORE_REFUND_AFTER_PASS refund right after delivery: revoked on the next sweep, unlock gone, repeat sweep no-op
+[22:57:04] [citylab] LAB_STORE_SHARED_SKU_PASS 2 purchases of one SKU: refund 1 keeps the unlock, refund both removes it
+[22:57:04] [citylab] LAB_STORE_REDELIVER_PASS dispute won: new purchase_id delivered, old row still revoked
+[22:57:05] [citylab] LAB_STORE_STUCK_SWEEP_PASS ordinary sweep: stale ungranted claim requeued + delivered once (attempts 2), stale granted claim -> review, fresh claim untouched
+[22:57:07] [citylab] LAB_STORE_NO_FALSE_TOAST_PASS claim taken over before the grant: transaction matched nothing, no entitlement, no toast; recovered later: delivered once, 1 toast
+[22:57:08] 0 player(s) [], 0 entities | in 0 pkt/s | out 0 pkt/s, 0.0 KB/s | loop: longest pass 133.5 ms, tick up to 94.8 ms late, up to 0 datagram(s) a pass
+[22:57:09] [citylab] LAB_STORE_SLOW_WORKER_PASS claim, requeue, second claim delivers, slow first worker finishes: 1 entitlement, 1 toast; requeued+refunded meanwhile: cancelled, never granted
+[22:57:10] [citylab] LAB_STORE_STAFF_LIST_PASS review/failed rows listed with granted/active counts; delivered rows not listed
+[22:57:10] [citylab] [palm6_store] staff discord:100000000000000063: confirm t1:founder-supporter (review -> delivered)
+[22:57:11] [citylab] [palm6_store] staff discord:100000000000000063: revoke t3:vehicle-cosmetic-pass (review -> revoked)
+[22:57:11] [citylab] [palm6_store] staff discord:100000000000000063: cancel t4:founder-supporter (failed -> cancelled)
+[22:57:11] [citylab] [palm6_store] staff discord:100000000000000063: requeue t2:business-starter-pack (review -> pending)
+[22:57:12] [citylab] LAB_STORE_STAFF_RESOLVE_PASS confirm/revoke/cancel/requeue each refused when its guard fails (no audit) and applied with one audit row when it holds; requeued row delivered once
+[22:57:13] [citylab] [palm6_store] staff discord:100000000000000063: cancel t5:business-starter-pack (review -> cancelled)
+[22:57:13] [citylab] LAB_STORE_STAFF_GATE_PASS non-staff player refused (no change, no audit, no list); staff player resolves with their id in the audit
+[22:57:13] [citylab] [palm6_store] staff discord:100000000000000063: requeue t6:founder-supporter (review -> pending)
+[22:57:13] [citylab] LAB_STORE_STAFF_RACE_PASS two staff on one row at once: one applied, one refused, one audit row
+[22:57:17] [citylab] [palm6_store] drift 0 (awaiting refunds 0, review 1)
+[22:57:17] [citylab] [palm6_store]   owed_not_entitled: 0
+[22:57:17] [citylab] [palm6_store]   refunded_still_entitled: 0
+[22:57:17] [citylab] [palm6_store]   entitled_wrong_status: 0
+[22:57:17] [citylab] [palm6_store]   orphan_entitlement: 0
+[22:57:17] [citylab] [palm6_store]   cancelled_but_granted: 0
+[22:57:17] [citylab] LAB_STORE_STAFF_RECON_PASS clean drift 0 (review 1); each of 5 drift kinds injected alone -> detected as exactly 1; unsettled refund counted as awaiting, not drift
+[22:57:18] [citylab] [palm6_store] staff console: cancel t8:business-starter-pack (review -> cancelled)
+[22:57:18] [citylab] LAB_STORE_STAFF_EXPORT_PASS Resolve export takes a source: free-text name, string "0", non-staff source refused with no audit; convar off -> all 3 exports inert; console audited as console
+[22:57:18] [citylab] error: citylab/server.lua:3401: bad argument #4 to 'format' (number expected, got boolean)
+[wrapper] stopping: failure line
+stack traceback:
+	[C]: in function 'string.format'
+	citylab/server.lua:3401: in field 'storereview'
+	citylab/server.lua:3775: in function <citylab/server.lua:12>
+[wrapper] server exited rc=3221225786 (failure line)
+[wrapper] failure: [22:57:18] [citylab] error: citylab/server.lua:3401: bad argument #4 to 'format' (number expected, got boolean)
+[wrapper] VERDICT FAIL rc=1 missing=['LAB_STORE_STAFF_ACE_PASS', 'LAB_STORE_PASS', 'P6_OPERATOR_READY'] failures=1

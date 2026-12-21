@@ -1,0 +1,11 @@
+diff -ru <REPO>/resources/[custom]/palm6_store/server/main.lua resources/[custom]/palm6_store/server/main.lua
+--- <REPO>/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:58:30.262751900 -0600
++++ resources/[custom]/palm6_store/server/main.lua	2026-12-21 17:01:08.762577000 -0600
+@@ -422,7 +422,6 @@
+ -- Resolve on behalf of a source. The audited staff identity is always derived
+ -- from that source, never taken from the caller.
+ local function resolveAs(src, purchaseId, action, note)
+-    if not enabled() then return false, 'the store is inert on this server' end
+     if not isStaff(src) then return false, 'staff only' end
+     return resolve(staffName(src), purchaseId, action, note)
+ end

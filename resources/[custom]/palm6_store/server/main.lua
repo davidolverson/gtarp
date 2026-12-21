@@ -406,23 +406,41 @@ local function say(src, lines)
     else Bridge.Reply(src, lines) end
 end
 
--- src 0 = server console. Players need Bridge.IsStaff.
+-- src 0 = server console. A player (numeric source) needs Bridge.IsStaff.
+-- Anything else (a string, nil) is never staff.
+local function isStaff(src)
+    if type(src) ~= 'number' then return false end
+    return src == 0 or Bridge.IsStaff(src) == true
+end
+
 local function staffOnly(src)
-    if src == 0 or Bridge.IsStaff(src) then return true end
+    if isStaff(src) then return true end
     Bridge.Notify(src, 'Store', 'Staff only.', 'error')
     return false
 end
 
-exports('ListReview', function(limit) return listReview(limit) end)
-exports('Resolve', function(staff, purchaseId, action, note) return resolve(staff, purchaseId, action, note) end)
-exports('Reconcile', function() return reconcile() end)
+-- Resolve on behalf of a source. The audited staff identity is always derived
+-- from that source, never taken from the caller.
+local function resolveAs(src, purchaseId, action, note)
+    if not enabled() then return false, 'the store is inert on this server' end
+    if not isStaff(src) then return false, 'staff only' end
+    return resolve(staffName(src), purchaseId, action, note)
+end
+
+-- Exports for a later staff screen. All are inert unless the store is enabled.
+exports('ListReview', function(limit) if not enabled() then return nil end return listReview(limit) end)
+exports('Resolve', function(src, purchaseId, action, note) return resolveAs(src, purchaseId, action, note) end)
+exports('Reconcile', function() if not enabled() then return nil end return reconcile() end)
 
 Bridge.RegisterCommand('storereview', function(src)
     if not enabled() or not staffOnly(src) then return end
     local lines = {}
     for _, r in ipairs(listReview(50)) do
+        -- oxmysql returns TINYINT(1) as a boolean: normalise every flag/count
+        local refund = (r.refund_requested == true or tonumber(r.refund_requested) == 1) and 1 or 0
         lines[#lines + 1] = ('%s %s %s refund=%d granted=%d active=%d attempts=%d %s'):format(
-            r.purchase_id, r.sku, r.status, r.refund_requested, r.granted, r.active, r.attempts, r.last_error or '')
+            r.purchase_id, r.sku, r.status, refund, tonumber(r.granted) or 0, tonumber(r.active) or 0,
+            tonumber(r.attempts) or 0, r.last_error or '')
     end
     if #lines == 0 then lines[1] = 'nothing needs review' end
     say(src, lines)
@@ -430,7 +448,7 @@ end)
 
 Bridge.RegisterCommand('storeresolve', function(src, args)
     if not enabled() or not staffOnly(src) then return end
-    local ok, msg = resolve(staffName(src), args[1], args[2], table.concat(args, ' ', 3))
+    local ok, msg = resolveAs(src, args[1], args[2], table.concat(args, ' ', 3))
     say(src, { (ok and 'OK ' or 'REFUSED ') .. msg })
 end)
 

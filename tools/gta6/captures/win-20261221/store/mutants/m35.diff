@@ -1,0 +1,12 @@
+diff -ru <REPO>/resources/[custom]/palm6_store/server/main.lua resources/[custom]/palm6_store/server/main.lua
+--- <REPO>/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:58:30.262751900 -0600
++++ resources/[custom]/palm6_store/server/main.lua	2026-12-21 17:01:08.761003600 -0600
+@@ -429,7 +429,7 @@
+ 
+ -- Exports for a later staff screen. All are inert unless the store is enabled.
+ exports('ListReview', function(limit) if not enabled() then return nil end return listReview(limit) end)
+-exports('Resolve', function(src, purchaseId, action, note) return resolveAs(src, purchaseId, action, note) end)
++exports('Resolve', function(src, purchaseId, action, note) return resolve(tostring(src), purchaseId, action, note) end)
+ exports('Reconcile', function() if not enabled() then return nil end return reconcile() end)
+ 
+ Bridge.RegisterCommand('storereview', function(src)

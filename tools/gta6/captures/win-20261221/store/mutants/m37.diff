@@ -1,0 +1,12 @@
+diff -ru <REPO>/resources/[custom]/palm6_store/bridge/sv_framework.lua resources/[custom]/palm6_store/bridge/sv_framework.lua
+--- <REPO>/resources/[custom]/palm6_store/bridge/sv_framework.lua	2026-12-21 16:55:01.445551000 -0600
++++ resources/[custom]/palm6_store/bridge/sv_framework.lua	2026-12-21 17:01:08.762577000 -0600
+@@ -58,7 +58,7 @@
+ function Bridge.IsStaff(src)
+     if IsPlayerAceAllowed(src, 'palm6.store.staff') == true then return true end
+     for _, id in ipairs(GetPlayerIdentifiers(src) or {}) do
+-        if IsPrincipalAceAllowed('identifier.' .. tostring(id), 'palm6.store.staff') == true then return true end
++        if false then return true end
+     end
+     return false
+ end

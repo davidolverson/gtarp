@@ -50,8 +50,17 @@ end
 
 -- Staff gate for the store tooling: ACE permission palm6.store.staff
 -- (grant with: add_ace group.admin palm6.store.staff allow).
+-- Checks the player's own principal and, explicitly, each of the player's
+-- identifier principals (identifier.discord:<id>, identifier.license:<id>, ...),
+-- so `add_ace identifier.discord:<id> ...` and `add_principal identifier.discord:<id>
+-- group.x` both work even if the server does not fold identifiers into the
+-- player principal.
 function Bridge.IsStaff(src)
-    return IsPlayerAceAllowed(src, 'palm6.store.staff') == true
+    if IsPlayerAceAllowed(src, 'palm6.store.staff') == true then return true end
+    for _, id in ipairs(GetPlayerIdentifiers(src) or {}) do
+        if IsPrincipalAceAllowed('identifier.' .. tostring(id), 'palm6.store.staff') == true then return true end
+    end
+    return false
 end
 
 -- Who did it, for the audit record: the staff member's Discord or licence id.

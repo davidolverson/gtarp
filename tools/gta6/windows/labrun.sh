@@ -28,6 +28,7 @@ fresh)
   rm -rf "$R/server/resources/oxmysql"; cp -r "$LAB/oxmysql/oxmysql" "$R/server/resources/oxmysql"
   printf '%s\n' '# lab6 private city test: loopback only, never listed' 'endpoint_add_udp "127.0.0.1:7788"' \
     'endpoint_add_tcp "127.0.0.1:7788"' 'set sv_hostname "lab6 private"' 'set sv_master 0' 'set vimp_js 1' 'set palm6_store_platform vimp' \
+    'add_ace identifier.discord:100000000000000063 palm6.store.staff allow' 'add_principal identifier.discord:100000000000000061 group.lab6staff' 'add_ace group.lab6staff palm6.store.staff allow' \
     'set vimp_server_log "on"' 'exec private.cfg' 'ensure oxmysql' 'ensure citylab' > "$R/server/server.cfg"
   "$PY" -I -c "import pathlib,sys;s=pathlib.Path(sys.argv[1]).read_text().strip();pathlib.Path(sys.argv[2]).write_text('set mysql_connection_string \"'+s+'\"\n')" \
     "$WLAB\\secrets\\mysql_connection_string.txt" "$(cygpath -w "$R/server/private.cfg")"

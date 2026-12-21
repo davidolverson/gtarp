@@ -345,7 +345,7 @@ The lab loads that table's DDL verbatim (`tools/gta6/vendor/palm6-web-0007_store
 | Reading a real player's Discord id on VI:MP | the 0.3.6 server binary lists a `discord:` identifier kind and `GetPlayerIdentifierByType`; never read from a client | CLIENT-BLOCKED |
 | Web column grants enforced against the game user | verified by PALM6 WEB on MariaDB 10.11; not in this lab | SIMULATED here |
 
-Both boots `wrapper_rc=0` (`store/`, run staff1 on the committed code, which includes the staff tooling). DB readback is in `store/evidence-boot2.txt`. Mutants m25-m27 were built from a working tree that also held an unfinished, not-yet-committed staff tooling block (it only registers commands and exports); m19-m24 are from the previous commit's code.
+Both boots `wrapper_rc=0` (`store/`, run staff3 on the committed code, which includes the staff tooling). DB readback is in `store/evidence-boot2.txt`. Mutants m25-m27 were built from a working tree that also held an unfinished, not-yet-committed staff tooling block (it only registers commands and exports); m19-m24 are from the previous commit's code.
 
 Mutants (`store/mutants/`):
 
@@ -367,7 +367,7 @@ The first m21 attempt survived because the mutation was inert (the join already 
 
 ### Staff tooling (`/storereview`, `/storeresolve`, `/storerecon`)
 
-Staff only: the server console, or a player with the ACE `palm6.store.staff` (`add_ace group.admin palm6.store.staff allow`). The same functions are exports (`ListReview`, `Resolve`, `Reconcile`) for a later staff screen.
+Staff only: the server console, or a player with the ACE `palm6.store.staff`, granted in server.cfg (`add_ace identifier.discord:<id> palm6.store.staff allow`, or `add_principal identifier.discord:<id> group.x` plus `add_ace group.x palm6.store.staff allow`). `Bridge.IsStaff` checks the player principal and each of the player's identifier principals. The same functions are exports for a later staff screen: `Resolve(src, purchase_id, action, note)` takes a **source**, never a staff name, and the audited identity is derived from it (`console` or `discord:<id>`). All three exports are inert unless `palm6_store_platform` is `vimp`.
 - **List.** `review` and `failed` rows, claims idle in `delivering` past `StuckMinutes`, and refunds not settled after it. Each row shows whether an entitlement was ever granted and whether it is active.
 - **Resolve** `<purchase_id> <action> [note]`. Each action is allowed only from certain statuses and only when its precondition holds in the database:
 
@@ -388,7 +388,11 @@ Staff only: the server console, or a player with the ACE `palm6.store.staff` (`a
 | T3 non-staff player refused (no change, no audit, no list); staff player audited under their id | `LAB_STORE_STAFF_GATE_PASS` | TESTED (ACE check stubbed in the lab bridge) |
 | T4 two staff resolve one row at once | `LAB_STORE_STAFF_RACE_PASS`: one applied, one audit | TESTED |
 | T5 reconciliation clean, then each of the 5 drift kinds injected alone | `LAB_STORE_STAFF_RECON_PASS`: each detected as exactly 1; unsettled refund = awaiting, not drift | TESTED |
-| Staff command from a real client, ACE from a real VI:MP permission system | | CLIENT-BLOCKED |
+| T6 exports: free-text staff name, string "0", non-staff source refused with no audit; convar switched off at runtime → all 3 exports inert; console audited as `console` | `LAB_STORE_STAFF_EXPORT_PASS` | TESTED |
+| T7 **real VI:MP ACE**: server.cfg grants ..63 directly and ..61 through `group.lab6staff`; ..62 has nothing. The real bridge code (`sv_framework.lua` loaded unmodified) decides. ..62 refused on all 3 commands; ..61 runs all 3 and is audited `discord:..61`; ..63 audited `discord:..63` | `LAB_STORE_STAFF_ACE_PASS` (verdicts `61=true 62=false 63=true` from `IsPrincipalAceAllowed`) | TESTED for the ACE system and the bridge; SIMULATED: the players' identifiers (no client connects, so `GetPlayerIdentifiers` is stubbed for 61-63) |
+| `IsPlayerAceAllowed` for a real connected player; VI:MP filling in its identifiers; the staff reply/notify UI | | CLIENT-BLOCKED |
+
+Found by T7: `/storereview` crashed on any listed row, because oxmysql returns `TINYINT(1)` as a boolean and the line formatted it with `%d`. Fixed (normalised to 0/1); m39 restores the bug. Probe on the lab server (run probe1, not kept as a generator): a resource's own `ExecuteCommand('add_ace ...')` is refused (`Access denied for command add_ace.`), so grants come only from server.cfg; `IsPlayerAceAllowed(0, ...)` is false, so the console is recognised by source 0 in code.
 
 Mutants (`store/mutants/`, one per guard):
 
@@ -400,6 +404,11 @@ Mutants (`store/mutants/`, one per guard):
 | m31 | revoke without a refund | FAIL rc 1 at `T2 revoke refused: not refunded` |
 | m32 | requeue a refunded row | FAIL rc 1 at `T2 requeue refused: refunded` |
 | m33 | confirm from any status | FAIL rc 1 at `T2 confirm twice refused, one audit` |
+| m35 | Resolve export takes the caller's string as staff name | FAIL rc 1 at `T2 audit row content` |
+| m36 | Resolve export works on an inert server | FAIL rc 1 at `T6 inert store: every export refuses` |
+| m37 | IsStaff ignores identifier principals | FAIL rc 1 at `T7 real ACE verdicts` |
+| m38 | audit identity not derived from the source | FAIL rc 1 at `T7 group-granted principal: all 3 commands, audit discord:..61` |
+| m39 | boolean refund flag formatted with `%d` (the bug T7 found) | FAIL rc 1: `bad argument #4 to 'format' (number expected, got boolean)` |
 | m34 | reconcile's orphan check broken | FAIL rc 1 at `T5 detects orphan_entitlement (0/0)` |
 
 Gaps:

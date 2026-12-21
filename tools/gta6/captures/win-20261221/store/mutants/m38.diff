@@ -1,0 +1,12 @@
+diff -ru <REPO>/resources/[custom]/palm6_store/bridge/sv_framework.lua resources/[custom]/palm6_store/bridge/sv_framework.lua
+--- <REPO>/resources/[custom]/palm6_store/bridge/sv_framework.lua	2026-12-21 16:55:01.445551000 -0600
++++ resources/[custom]/palm6_store/bridge/sv_framework.lua	2026-12-21 17:01:08.764147400 -0600
+@@ -66,7 +66,7 @@
+ -- Who did it, for the audit record: the staff member's Discord or licence id.
+ function Bridge.StaffId(src)
+     local d = discordOf(src)
+-    if d then return 'discord:' .. d end
++    if d then return 'staff' end
+     return GetPlayerIdentifierByType(src, 'license') or ('src:' .. tostring(src))
+ end
+ 
