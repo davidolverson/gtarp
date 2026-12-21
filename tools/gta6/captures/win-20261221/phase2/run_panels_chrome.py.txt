@@ -1,0 +1,5 @@
+import runpy,shutil,sys
+chrome=sys.argv.pop(1); real=shutil.which
+shutil.which=lambda name,*a,**k: chrome if name=='chromium' else real(name,*a,**k)
+script=sys.argv.pop(1); sys.argv[0]=script
+runpy.run_path(script, run_name='__main__')

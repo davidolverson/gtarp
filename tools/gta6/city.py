@@ -11,7 +11,7 @@ for name in ['gangs','mdt','economy','ui','courier']:
     code=code.replace('-- embed '+name+'\n',src+'\n')
 (out/'fxmanifest.lua').write_text("fx_version 'cerulean'\ngame 'gta5'\nserver_script '@oxmysql/lib/MySQL.lua'\nserver_script 'server.lua'\n")
 # Include the existing inventory catalog, gang UI flow and the original panel client.
-code=code.replace('-- catalog', (root/'[config_overrides]/ox_inventory_overrides/data/items.lua').read_text())
+code=code.replace('-- catalog', Path('catalog/items.lua').read_text())
 code=code.replace('-- menu', (root/'palm6_gangs/client/main.lua').read_text())
 (out/'server.lua').write_text(code)
 from shutil import copytree

@@ -1,0 +1,3 @@
+LAB_SOURCES_FAIL the GTA VI lab must not read the FiveM override layer:
+  resources/[custom]/[config_overrides]/ox_inventory_overrides/data/items.lua differs from catalog/items.lua (keep them byte-identical until phase 4)
+fresh: lab source guard failed

@@ -20,6 +20,8 @@ cmd=$1; shift
 case $cmd in
 fresh)
   run=$1 gen=$2 src=${3:-$REPO}
+  # FiveM cut phase 2: refuse before touching the DB if the lab reads the FiveM override layer
+  (cd "$src" && "$PY" -I tools/gta6/check_lab_sources.py) || { echo "fresh: lab source guard failed"; exit 1; }
   "$MYSQL" --defaults-file="$WLAB\\secrets\\root.cnf" -e "DROP DATABASE IF EXISTS lab6; CREATE DATABASE lab6 CHARACTER SET utf8mb4;"
   "$MYSQL" --defaults-file="$WLAB\\secrets\\lab6.cnf" < "$src/tools/gta6/fixture.sql"
   "$MYSQL" --defaults-file="$WLAB\\secrets\\lab6.cnf" < "$src/tools/gta6/upgrade-courier.sql"

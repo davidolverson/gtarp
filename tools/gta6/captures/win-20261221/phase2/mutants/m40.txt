@@ -1,0 +1,3 @@
+LAB_SOURCES_FAIL the GTA VI lab must not read the FiveM override layer:
+  tools/gta6/city.py:14: code=code.replace('-- catalog', (root/'[config_overrides]/ox_inventory_overrides/data/items.lua').read_text())
+fresh: lab source guard failed

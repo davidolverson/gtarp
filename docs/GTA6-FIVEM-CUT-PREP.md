@@ -56,6 +56,20 @@ Each phase is one reviewable commit on a branch, reviewed by another seat, and m
 - **Until phase 1 is merged, no later phase may merge to `main`.**
 
 ### Phase 2: move what the GTA VI lab still needs out of FiveM folders
+
+**Done on the research branch (lab only, non-deploying), awaiting review.**
+- `catalog/items.lua` is now the catalog's neutral home, outside `resources/`, so the FiveM deploy never uploads it. `city.py` reads it.
+- The FiveM copy stays in place for the live server and `tools/patch-ox-items.sh` until phase 4.
+- `tools/gta6/check_lab_sources.py` runs at the top of every `labrun.sh fresh`, before the DB is touched. It refuses to build if any lab source mentions `[config_overrides]`/`ox_inventory_overrides`, or if the two catalog copies differ.
+- Evidence (`tools/gta6/captures/win-20261221/phase2/`):
+  - The 9 generators produce byte-identical output before and after: 53 files, `generated-sha256.txt`.
+  - The store lab boots through the guard with `wrapper_rc=0`.
+  - `panels.py` replays that boot log 8/8. Its inventory panel shows "MDT Tablet" from the moved catalog. It was run with the installed Chrome through `run_panels_chrome.py.txt`, because Playwright has no bundled browser on this PC.
+- Mutants:
+  - m40 (`city.py` pointed back at the FiveM path): `fresh` refuses.
+  - m41 (the FiveM copy drifts): `fresh` refuses.
+
+Original plan:
 - Move `ox_inventory_overrides/data/items.lua` (the item catalog) to a neutral home such as `resources/[custom]/palm6_items/` or `tools/gta6/`. Point `tools/gta6/city.py:14` at it.
 - Verify: every lab generator still passes with `wrapper_rc=0`:
   - `city.py` and `panels.py` (via the other labs)

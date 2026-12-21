@@ -1,0 +1,8 @@
+--- <REPO>/resources/[custom]/[config_overrides]/ox_inventory_overrides/data/items.lua	2026-12-21 13:57:50.650695500 -0600
++++ <REPO-lab6>/mut11-m41/resources/[custom]/[config_overrides]/ox_inventory_overrides/data/items.lua	2026-12-21 17:15:54.879597100 -0600
+@@ -129,3 +129,5 @@
+     addy                = { label = 'Addy',            weight = 30,   stack = true  },
+     horse_semen         = { label = 'Horse Semen',     weight = 150,  stack = true  },
+ }
++
++-- drift
