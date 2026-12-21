@@ -102,8 +102,7 @@ RegisterNetEvent('palm6_courier:accept', function(id)
     acceptPosting(source, id)
 end)
 
-RegisterNetEvent('palm6_courier:complete', function(id)
-    local src = source
+local function deliver(src, id)
     local citizenid = Bridge.GetCitizenId(src)
     if not citizenid then return end
     local row = MySQL.single.await('SELECT * FROM courier_postings WHERE id=?', { id })
@@ -122,17 +121,39 @@ RegisterNetEvent('palm6_courier:complete', function(id)
         return Bridge.Notify(src, 'Courier', 'You are not at the dropoff yet.', 'error')
     end
 
-    local paid = MySQL.update.await(
-        "UPDATE courier_postings SET status='complete', completed_at=NOW() WHERE id=? AND status='taken' AND courier_citizenid=?",
-        { id, citizenid }
-    ) == 1
-    if not paid then
-        return Bridge.Notify(src, 'Courier', 'Not your active delivery', 'error')
+    -- Claim before calling the external bank. A crash or an unknown return
+    -- must never lead to an automatic second payment or an escrow refund.
+    local claimed = MySQL.update.await(
+        "UPDATE courier_postings SET payout_pending=1 WHERE id=? AND status='taken' AND courier_citizenid=? AND payout_pending=0",
+        { id, citizenid })
+    if claimed ~= 1 then return end
+    local ok, credited = pcall(Bridge.CreditBank, src, row.bounty, 'courier-payout:' .. id, citizenid)
+    local function review()
+        print(('[palm6_courier] reconcile payout #%s for %s before retry'):format(id, citizenid))
+        if Bridge.GetCitizenId(src) == citizenid then
+            Bridge.Notify(src, 'Courier', 'Payment pending review. Contact staff with delivery #' .. id, 'error')
+        end
     end
-    Bridge.CreditBank(src, row.bounty, 'courier-payout')
-    loadPostings()
+    if not ok or type(credited) ~= 'boolean' then return review() end
+    local change = credited and "status='complete', completed_at=NOW(), payout_pending=0" or "payout_pending=0"
+    local saved, count = pcall(MySQL.update.await,
+        "UPDATE courier_postings SET " .. change .. " WHERE id=? AND status='taken' AND courier_citizenid=? AND payout_pending=1",
+        { id, citizenid })
+    if not saved or count ~= 1 then return review() end
+    if Bridge.GetCitizenId(src) ~= citizenid then return end
+    if not credited then
+        return Bridge.Notify(src, 'Courier', 'Bank declined. Retry at dropoff with /courierretry ' .. id, 'error')
+    end
     Bridge.Notify(src, 'Courier', ('Delivered. +$%d'):format(row.bounty), 'success')
+end
+
+RegisterNetEvent('palm6_courier:complete', function(id)
+    if type(id) == 'number' and id > 0 and id % 1 == 0 then deliver(source, id) end
 end)
+RegisterCommand('courierretry', function(src, args)
+    local id = tonumber(args[1])
+    if src > 0 and id and id > 0 and id % 1 == 0 then deliver(src, id) end
+end, false)
 
 RegisterNetEvent('palm6_courier:cancel', function(id)
     local src = source
@@ -207,12 +228,12 @@ CreateThread(function()
         -- and then goes idle/logs off/never travels locks the poster's
         -- escrow forever otherwise. Sweep those too, on a longer clock.
         local abandoned = MySQL.query.await(
-            "SELECT id, poster_citizenid, bounty FROM courier_postings WHERE status='taken' AND accepted_at < (NOW() - INTERVAL ? MINUTE)",
+            "SELECT id, poster_citizenid, bounty FROM courier_postings WHERE status='taken' AND payout_pending=0 AND accepted_at < (NOW() - INTERVAL ? MINUTE)",
             { Config.AcceptedLifetimeMinutes }
         )
         if abandoned then
             for _, r in ipairs(abandoned) do
-                if MySQL.update.await("UPDATE courier_postings SET status='expired' WHERE id=? AND status='taken'", { r.id }) == 1 then
+                if MySQL.update.await("UPDATE courier_postings SET status='expired' WHERE id=? AND status='taken' AND payout_pending=0", { r.id }) == 1 then
                     Bridge.CreditBankByCitizenId(r.poster_citizenid, r.bounty, 'courier-refund-abandoned')
                 end
             end
