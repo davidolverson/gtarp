@@ -413,6 +413,8 @@ Mutants (`store/mutants/`, one per guard):
 
 Gaps:
 - No staff screen for `review` or `failed` rows yet; the commands and exports are the backend for one.
+- Judge residual (GO on da154e6): any server resource can call `Resolve(0, ...)` and be audited as `console`. Exports trust the calling resource; callers must pass the real player source.
+- Before live: the CLIENT-BLOCKED test with a real non-staff player and a real staff player, and real identifiers in the audit.
 - Game features do not consume entitlements yet. What each SKU unlocks in game is not designed.
 - Discord-id availability on VI:MP is unproven (above).
 - Column grants are not enforced in this lab.
