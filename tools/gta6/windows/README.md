@@ -29,11 +29,11 @@ What works: start the launcher `.cmd` through `explorer.exe <file.cmd>`. The chi
 
 | Flow | Evidence | Result |
 |---|---|---|
-| Server-only boot | `server-only/boot.log`. PID 56160, medium IL. netstat: TCP LISTEN and UDP both only on 127.0.0.1:7788 | PASS |
-| City boot 1 (fixture.sql + upgrade-courier.sql) | `city/boot1.log`. `[oxmysql] [10.11.20-MariaDB] connection established` | LAB_GANG_PASS, LAB_ECONOMY_PASS, LAB_MDT_INVENTORY_PASS, P6_OPERATOR_READY |
-| City boot 2 (same DB, restart) | `city/boot2.log`. Server PID 46460 | LAB_COURIER_RESTART_PASS, LAB_ECONOMY_PASS, LAB_MDT_INVENTORY_PASS, P6_OPERATOR_READY |
-| Panels (panels.py on boot 2 log, Playwright Chromium build 1234) | `city/panels.log` | 8/8: 4 panels x 2 resolutions, Escape and close button, 8 close callbacks, 0 page errors |
-| Courier payout race (payout_race.py at 45d5530, fresh lab6) | `payout-race/boot1.log`, then MariaDB shutdown and restart (new PID 40580, medium IL), then `payout-race/boot2-after-mariadb-restart.log` | LAB_RACE_PASS: 16 concurrent completions plus a replay produced exactly one bank call, plus LAB_COURIER_RESTART_PASS, LAB_ECONOMY_PASS, LAB_MDT_INVENTORY_PASS, P6_OPERATOR_READY. DB readback after the run: `courier_postings` id 1 payout_pending=0; player 2 bank=100 (one credit) |
+| Server-only boot | `server-only/boot.txt`. PID 56160, medium IL. netstat: TCP LISTEN and UDP both only on 127.0.0.1:7788 | PASS |
+| City boot 1 (fixture.sql + upgrade-courier.sql) | `city/boot1.txt`. `[oxmysql] [10.11.20-MariaDB] connection established` | LAB_GANG_PASS, LAB_ECONOMY_PASS, LAB_MDT_INVENTORY_PASS, P6_OPERATOR_READY |
+| City boot 2 (same DB, restart) | `city/boot2.txt`. Server PID 46460 | LAB_COURIER_RESTART_PASS, LAB_ECONOMY_PASS, LAB_MDT_INVENTORY_PASS, P6_OPERATOR_READY |
+| Panels (panels.py on boot 2 log, Playwright Chromium build 1234) | `city/panels.txt` | 8/8: 4 panels x 2 resolutions, Escape and close button, 8 close callbacks, 0 page errors |
+| Courier payout race (payout_race.py at 45d5530, fresh lab6) | `payout-race/boot1.txt`, then MariaDB shutdown and restart (new PID 40580, medium IL), then `payout-race/boot2-after-mariadb-restart.txt` | LAB_RACE_PASS: 16 concurrent completions plus a replay produced exactly one bank call, plus LAB_COURIER_RESTART_PASS, LAB_ECONOMY_PASS, LAB_MDT_INVENTORY_PASS, P6_OPERATOR_READY. DB readback after the run: `courier_postings` id 1 payout_pending=0; player 2 bank=100 (one credit) |
 
 Steps 2-4 of tools/gta6/README.md were reproduced on Windows: 2 full cycles, 2 database states and 4 boots, every expected marker present, no `P6_ACTION_ERROR`.
 
