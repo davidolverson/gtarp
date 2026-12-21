@@ -93,3 +93,7 @@ function Bridge.AlertPolice(coords, label, durationSeconds, sprite, colour, scal
         })
     end
 end
+
+function Bridge.ResourceStarted(name)
+    return GetResourceState(name) == 'started'
+end

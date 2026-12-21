@@ -1,0 +1,5 @@
+diff -r <REPO>/resources/[custom]/palm6_robbery/server/main.lua <REPO-lab6>/mut5-m16/resources/[custom]/palm6_robbery/server/main.lua
+228c228
+<             "UPDATE palm6_robbery_incidents SET status = 'expired', resolved_at = ? WHERE status = 'active'",
+---
+>             "SELECT ?",

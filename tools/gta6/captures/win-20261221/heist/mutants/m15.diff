@@ -1,0 +1,6 @@
+diff -r <REPO>/resources/[custom]/palm6_mdt/server/main.lua <REPO-lab6>/mut5-m15/resources/[custom]/palm6_mdt/server/main.lua
+475,478d474
+<     if not Bridge.IsOnDutyPolice(src) then
+<         Bridge.Notify(src, 'MDT', 'You are no longer on duty — nothing was filed.', 'error')
+<         return
+<     end

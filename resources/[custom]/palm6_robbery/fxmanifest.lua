@@ -17,6 +17,7 @@ client_scripts {
 }
 
 server_scripts {
+    '@oxmysql/lib/MySQL.lua',
     'bridge/sv_framework.lua',  -- framework adapter — before server logic
     'server/main.lua',
 }
@@ -24,4 +25,5 @@ server_scripts {
 dependencies {
     'ox_lib',
     'qbx_core',
+    'oxmysql',
 }

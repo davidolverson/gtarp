@@ -469,6 +469,13 @@ local function cmdBook(src, args)
 
     local warrants = activeWarrantsFor(target)
     local officer = Bridge.GetPlayerName(src)
+    -- The gate ran before the lookups above, which wait on the DB. Duty can be
+    -- revoked in between (clock-off, firing, role change); check again right
+    -- before anything is filed.
+    if not Bridge.IsOnDutyPolice(src) then
+        Bridge.Notify(src, 'MDT', 'You are no longer on duty — nothing was filed.', 'error')
+        return
+    end
     local ok, bookingId = pcall(function()
         return MySQL.insert.await([[
             INSERT INTO palm6_mdt_bookings (citizenid, citizen_name, booked_by, officer_name, case_id, warrant_id, charges)
@@ -497,6 +504,16 @@ local function cmdBook(src, args)
                 { booking_id = bookingId, citizenid = target, charges = charges,
                   officer = officer, warrants_served = served }, 'palm6_mdt')
         end)
+    end
+
+    -- An open robbery incident ends in this arrest, unless its payout or
+    -- another booking claimed it first (the claim is a conditional UPDATE).
+    local robberies = 0
+    if Bridge.ResourceStarted('palm6_robbery') then
+        local okR, n = pcall(function()
+            return exports.palm6_robbery:ClaimArrest(target, cid, bookingId)
+        end)
+        robberies = okR and tonumber(n) or 0
     end
 
     local tSrc = Bridge.GetSourceByCitizenId(target)
@@ -532,7 +549,10 @@ local function cmdBook(src, args)
     Bridge.Notify(src, 'MDT',
         ('Booking #%d filed on %s%s.'):format(bookingId, citizenName,
             served > 0 and (', %d warrant(s) served'):format(served) or ''), 'success')
-    dbg(('booking #%d on %s by %s (%d warrants served)'):format(bookingId, target, cid, served))
+    if robberies > 0 then
+        Bridge.Notify(src, 'MDT', ('Booking #%d closes %d open robbery incident(s).'):format(bookingId, robberies), 'success')
+    end
+    dbg(('booking #%d on %s by %s (%d warrants served, %d robberies)'):format(bookingId, target, cid, served, robberies))
 end
 
 -- ---------------------------------------------------------------------------

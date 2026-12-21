@@ -252,6 +252,63 @@ Gaps for this flow:
 - Crash safety on a real stack is untested (see above).
 - Nothing yet lists, alerts on or resolves open `palm6_market_refund_review` rows for staff.
 
+## Cops & Robbers loop (heist_lab.py) — PARKED 2026-12-21 (David: on hold for research and development)
+
+Atlas 7927207621 asked for a private loop: robbery, dispatch, pursuit, escape or arrest, evidence, payout. This is where it stopped, at a clean checkpoint. Everything below passed, and every mutant was caught.
+
+Labels:
+- **TESTED** = real Palm6 server code on real MariaDB/oxmysql and VI:MP threads.
+- **SIMULATED** = a fixture or stand-in is involved.
+- **CLIENT-BLOCKED** = needs authorized game clients and two humans.
+
+Product changes (non-deploying branch, need Reviewer review):
+- `palm6_robbery` now records a durable incident (`sql/0049_robbery_incidents.sql`, mirrored in `palm6_dbmigrate`).
+  - Every state change is a conditional UPDATE from an allowed status: active, then one of paid, arrested, cancelled, abandoned or expired; paid can become payout_failed or payout_unknown.
+  - It opens a `palm6_evidence` case (`robbery:<id>`) with a dispatch entry.
+  - The ATM check-and-reserve now happens with no yield in between.
+  - A disconnect forfeits the payout, and a restart expires in-flight robberies unpaid. Cooldowns are rebuilt from the incident log.
+  - New export `ClaimArrest`.
+  - The manifest adds oxmysql.
+- `palm6_mdt` `/book` rechecks duty right before filing, then claims open robbery incidents for the booked citizen (linking the suspect and adding an arrest entry to the evidence case).
+- Harness: citylab `exports` is now a callable table, so `exports.palm6_x:Fn()` resolves between embedded modules. The fixture's one-column MDT warrant and booking stubs are replaced by the real 0023/0026 DDL. market_lab still passes on the changed harness (`wrapper_rc=0`).
+
+| Flow | Case | Result | Label |
+|---|---|---|---|
+| Robbery, then dispatch, evidence case, hold, escape and payout | H1 | `LAB_HEIST_ESCAPE_PASS`: case #1, dispatch to the 7 on-duty officers (the off-duty one skipped), paid once; a replayed complete pays 0 | TESTED, with SIMULATED dispatch (the blip is a recorded recipient list) |
+| Two robbers claim one ATM | H2 | `LAB_HEIST_DUAL_CLAIM_PASS`: 1 incident, 1 payout | TESTED; the yield inside the proximity read is SIMULATED |
+| Arrest during the hold | H3 | `LAB_HEIST_ARREST_PASS`: arrested by lab41, booking #1, payout refused, case has dispatch + arrest + suspect | TESTED |
+| Two officers book one robber | H4 | `LAB_HEIST_DUAL_ARREST_PASS`: 1 arrest credit, 1 evidence arrest entry. **2 booking rows** (gap below) | TESTED |
+| Payout and arrest race | H5 | `LAB_HEIST_PAYOUT_ARREST_RACE_PASS`: exactly one outcome (this run: paid; the later booking still filed, with no arrest credit) | TESTED |
+| Duty revoked mid-pursuit | H6 | `LAB_HEIST_REVOKE_PASS`: refused at the gate, and refused by the recheck when revoked during booking; robber escaped; the next dispatch skips revoked officers | TESTED (duty itself is a SIMULATED on-duty set) |
+| Disconnect mid-robbery | H7 | `LAB_HEIST_DISCONNECT_PASS`: abandoned, no payout on the old or new source, ATM stays cooled, a later booking arrests | TESTED (sessions SIMULATED) |
+| Disconnect mid-arrest | H8 | `LAB_HEIST_DROP_ARREST_PASS`: the arrest still lands, no payout | TESTED (sessions SIMULATED) |
+| Payout credit fails or throws | H9 | `LAB_HEIST_PAYOUT_FAIL_PASS`: payout_failed $323 and payout_unknown $389 kept for staff | TESTED (cash store SIMULATED) |
+| Evidence persistence and restart | boot 2 | `LAB_HEIST_RESTART_PASS`: the in-flight robbery expired unpaid and was then arrested; cooldown survived; evidence entries and suspects intact; a new robbery paid | TESTED |
+| Payout reconciliation | boot 2 | `LAB_HEIST_RECONCILE_PASS`: for 13 robbers, cash = sum of paid incidents ($1349); 2 staff-review rows | TESTED |
+| Pursuit itself (driving, chase, visibility), cuffing, escape by distance | none | not modelled; escape = the hold completes without an arrest | CLIENT-BLOCKED |
+| Two humans in a real chase, in-game UI | none | not run | CLIENT-BLOCKED |
+
+Both boots `wrapper_rc=0`. Captures are in `heist/`; the DB readback is in `heist/evidence-boot2.txt`.
+
+Mutants (`heist/mutants/`, each `wrapper_rc=1`):
+
+| Mutant | Change | Caught at |
+|---|---|---|
+| m12 | old check-then-yield-then-reserve order | `H2 one incident at the ATM, got 2` |
+| m13 | MDT does not claim the arrest | `H3 arrested, no payout` |
+| m14 | transitions without the status condition | `H3 arrested, no payout` |
+| m15 | no duty recheck in `/book` | `H6 revoked during the booking: nothing filed` |
+| m16 | no restart expiry (boot 2) | `restart: in-flight robbery expired unpaid` |
+| m17 | cooldown not rebuilt (boot 2) | `restart: ATM 4 still cooled` |
+| m18 | a false cash credit treated as paid | `H9 payout_failed` |
+
+Gaps when it resumes:
+- MDT files a second booking row when two officers book the same citizen at once. The arrest is credited once, but nothing de-duplicates booking rows.
+- A booking after an escape files normally and does not touch the paid incident (no seizure of the take).
+- Robbery dispatch reaches officers' blips only. It is not in the MDT call log; the evidence case is the durable record.
+- `palm6_robbery` exists for ATMs only. The marina chase and other modes are open design.
+- Staff list/alert for payout_failed and payout_unknown, as for the courier and market reviews.
+
 ## Rollout gaps (from review of b0dd27f and 1e29a2c; not lab blockers)
 
 - Locked courier claims (H-type: unknown bank result, `payout_pending=1`) need a staff review list or alert. Today they surface only as a console line and a notice to the courier.

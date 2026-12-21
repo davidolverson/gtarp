@@ -1,0 +1,5 @@
+diff -r <REPO>/resources/[custom]/palm6_robbery/server/main.lua <REPO-lab6>/mut5-m18/resources/[custom]/palm6_robbery/server/main.lua
+165c165
+<     if not ok or credited == false then
+---
+>     if not ok then

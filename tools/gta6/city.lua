@@ -18,7 +18,12 @@ CreateThread(function()
  local function RegisterCommand(k,f) cmds[k]=f end
  local function AddEventHandler(k,f) if k=='onResourceStart' then hooks[mod]=f end end
  local function GetCurrentResourceName() return mod end
- local function exports(k,f) api[mod..k]=f end
+ -- exports('Name',fn) registers for the current module; exports.palm6_x:Name(...) calls it,
+ -- like cross-resource exports on a real server.
+ local exports=setmetatable({},{__call=function(_,k,f) api[mod..k]=f end,
+   __index=function(_,res) local m=(res:gsub('^palm6_',''))
+     return setmetatable({},{__index=function(_,fn) return function(_,...)
+       return assert(api[m..fn],'no export '..res..':'..fn)(...) end end}) end})
  local function TriggerClientEvent(k,i,p) if k=='palm6_gangs:openMenu' then menu=p end end
  local function SendNUIMessage(p) panel=p print('LABUI '..json.encode(p)) end
  local CreateThread,RegisterNUICallback,SetNuiFocus=noop,noop,noop

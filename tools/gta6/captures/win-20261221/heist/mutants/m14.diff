@@ -1,0 +1,7 @@
+diff -r <REPO>/resources/[custom]/palm6_robbery/server/main.lua <REPO-lab6>/mut5-m14/resources/[custom]/palm6_robbery/server/main.lua
+42,43c42,43
+<             ('UPDATE palm6_robbery_incidents SET status = ?%s WHERE id = ? AND status IN %s')
+<                 :format(extraSet or '', from), args)
+---
+>             ('UPDATE palm6_robbery_incidents SET status = ?%s WHERE id = ?')
+>                 :format(extraSet or ''), args)

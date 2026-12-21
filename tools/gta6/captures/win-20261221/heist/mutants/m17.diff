@@ -1,0 +1,3 @@
+diff -r <REPO>/resources/[custom]/palm6_robbery/server/main.lua <REPO-lab6>/mut5-m17/resources/[custom]/palm6_robbery/server/main.lua
+237d236
+<         if site and t then cd[site] = math.max(cd[site] or 0, t + Config.ATMs.cooldown_secs) end

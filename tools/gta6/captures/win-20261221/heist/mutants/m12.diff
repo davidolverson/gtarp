@@ -1,0 +1,8 @@
+diff -r <REPO>/resources/[custom]/palm6_robbery/server/main.lua <REPO-lab6>/mut5-m12/resources/[custom]/palm6_robbery/server/main.lua
+73,76d72
+<     if not nearby(src, loc.coords) then return end
+< 
+<     -- Check and reserve with no yield in between: everything above may wait on
+<     -- the framework, so two robbers at one ATM must be decided here, in one step.
+81a78
+>     if not nearby(src, loc.coords) then return end

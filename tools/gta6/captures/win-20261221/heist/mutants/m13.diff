@@ -1,0 +1,5 @@
+diff -r <REPO>/resources/[custom]/palm6_mdt/server/main.lua <REPO-lab6>/mut5-m13/resources/[custom]/palm6_mdt/server/main.lua
+514c514
+<             return exports.palm6_robbery:ClaimArrest(target, cid, bookingId)
+---
+>             return 0

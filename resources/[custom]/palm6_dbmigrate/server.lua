@@ -119,6 +119,23 @@ CREATE TABLE IF NOT EXISTS `palm6_market_refund_review` (
     resolved_by VARCHAR(64)  NULL,
     INDEX idx_palm6_market_refund_review_open (resolved_by)
 )]] },
+    { name = '0049 palm6_robbery_incidents', sql = [[
+CREATE TABLE IF NOT EXISTS `palm6_robbery_incidents` (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    site INT UNSIGNED NOT NULL,
+    citizenid VARCHAR(64) NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'active',
+    started_at BIGINT NOT NULL,
+    hold_until BIGINT NOT NULL,
+    reward INT UNSIGNED DEFAULT NULL,
+    case_id INT UNSIGNED DEFAULT NULL,
+    resolved_by VARCHAR(64) DEFAULT NULL,
+    booking_id INT UNSIGNED DEFAULT NULL,
+    resolved_at BIGINT DEFAULT NULL,
+    INDEX idx_palm6_robbery_citizen_status (citizenid, status),
+    INDEX idx_palm6_robbery_site (site, started_at),
+    INDEX idx_palm6_robbery_status (status)
+)]] },
 }
 
 CreateThread(function()
