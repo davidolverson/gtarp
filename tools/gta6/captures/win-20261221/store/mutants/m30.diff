@@ -1,0 +1,11 @@
+--- <REPO>/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:37:36.017968400 -0600
++++ <REPO-lab6>/mut9-m30/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:41:25.099956800 -0600
+@@ -296,7 +296,7 @@
+                 pre = GRANTED .. ' > 0 AND d.refund_requested = 1', to = 'revoked' },
+     -- close a purchase that provably was never granted
+     cancel  = { from = "(d.status IN ('review','failed') OR (d.status = 'delivering' AND d.updated_at < UTC_TIMESTAMP() - INTERVAL %d MINUTE))",
+-                pre = GRANTED .. ' = 0', to = 'cancelled' },
++                pre = '1 = 1', to = 'cancelled' },
+     -- retry a purchase that provably was never granted and is not refunded
+     requeue = { from = "(d.status IN ('review','failed') OR (d.status = 'delivering' AND d.updated_at < UTC_TIMESTAMP() - INTERVAL %d MINUTE))",
+                 pre = GRANTED .. ' = 0 AND d.refund_requested = 0', to = 'pending' },

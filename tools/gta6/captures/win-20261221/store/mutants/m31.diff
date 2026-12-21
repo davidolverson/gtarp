@@ -1,0 +1,11 @@
+--- <REPO>/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:37:36.017968400 -0600
++++ <REPO-lab6>/mut9-m31/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:41:25.099956800 -0600
+@@ -293,7 +293,7 @@
+                 pre = ACTIVE .. ' > 0 AND d.refund_requested = 0', to = 'delivered' },
+     -- take back a refunded purchase that was granted
+     revoke  = { from = "d.status IN ('review','delivered')",
+-                pre = GRANTED .. ' > 0 AND d.refund_requested = 1', to = 'revoked' },
++                pre = GRANTED .. ' > 0', to = 'revoked' },
+     -- close a purchase that provably was never granted
+     cancel  = { from = "(d.status IN ('review','failed') OR (d.status = 'delivering' AND d.updated_at < UTC_TIMESTAMP() - INTERVAL %d MINUTE))",
+                 pre = GRANTED .. ' = 0', to = 'cancelled' },

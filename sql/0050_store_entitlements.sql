@@ -23,3 +23,19 @@ CREATE TABLE IF NOT EXISTS `palm6_store_entitlements` (
 -- NOT in palm6_dbmigrate on purpose: that resource applies migrations to the FiveM production
 -- database, and the store must never run on FiveM (Cfx.re permits only Tebex there). Apply this
 -- only to a VI:MP server's database, together with the web's 0007.
+
+-- Staff resolutions of store deliveries (review / failed / stuck rows). One row per applied
+-- resolution, written in the same transaction as the status change it records.
+CREATE TABLE IF NOT EXISTS `palm6_store_audit` (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    purchase_id VARCHAR(64) NOT NULL,
+    action VARCHAR(16) NOT NULL,
+    from_status VARCHAR(20) NOT NULL,
+    to_status VARCHAR(20) NOT NULL,
+    staff VARCHAR(80) NOT NULL,
+    note VARCHAR(255) DEFAULT NULL,
+    token VARCHAR(64) NOT NULL,
+    at DATETIME NOT NULL,
+    UNIQUE KEY uq_palm6_store_audit_token (token),
+    INDEX idx_palm6_store_audit_purchase (purchase_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

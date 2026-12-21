@@ -253,6 +253,196 @@ exports('HasEntitlement', function(src, sku)
     return false
 end)
 
+-- ===========================================================================
+-- Staff tooling: list rows that need a human, resolve one with an audit
+-- record, and reconcile entitlements against owed purchases.
+-- Staff only (console, or Bridge.IsStaff). Every resolution:
+--   1. claims the row with a fresh staff token, only from an allowed status
+--      and only when its precondition holds (one conditional UPDATE);
+--   2. in one transaction: sets the new status (still under that token),
+--      applies the entitlement change, writes the audit row (copied from the
+--      row only if the status change landed), and releases the token.
+-- A sweep that has the row in flight uses its own token, so its write
+-- matches nothing once staff have claimed the row.
+-- ===========================================================================
+local STUCK = function() return tonumber(Config.StuckMinutes) or 10 end
+
+local GRANTED = '(SELECT COUNT(*) FROM palm6_store_entitlements e WHERE e.purchase_id = d.purchase_id)'
+local ACTIVE  = '(SELECT COUNT(*) FROM palm6_store_entitlements e WHERE e.purchase_id = d.purchase_id AND e.revoked_at IS NULL)'
+
+local function listReview(limit)
+    return db(function()
+        return MySQL.query.await(([[
+            SELECT d.id, d.purchase_id, d.order_id, d.account_type, d.account_id, d.sku, d.status,
+                   d.refund_requested, d.attempts, d.last_error, %s AS granted, %s AS active
+              FROM palm6_store_deliveries d
+             WHERE d.platform = ? AND (
+                   d.status IN ('review','failed')
+                OR (d.status = 'delivering' AND d.updated_at < UTC_TIMESTAMP() - INTERVAL ? MINUTE)
+                OR (d.status IN ('pending','delivered') AND d.refund_requested = 1
+                    AND COALESCE(d.refund_requested_at, d.updated_at) < UTC_TIMESTAMP() - INTERVAL ? MINUTE))
+             ORDER BY d.id LIMIT ?]]):format(GRANTED, ACTIVE),
+            { Config.Platform, STUCK(), STUCK(), limit or 50 })
+    end) or {}
+end
+
+-- action -> allowed from-statuses, precondition (SQL on d), new status
+local ACTIONS = {
+    -- the purchase did land (its entitlement is active) and was not refunded
+    confirm = { from = "d.status = 'review'",
+                pre = ACTIVE .. ' > 0 AND d.refund_requested = 0', to = 'delivered' },
+    -- take back a refunded purchase that was granted
+    revoke  = { from = "d.status IN ('review','delivered')",
+                pre = GRANTED .. ' > 0 AND d.refund_requested = 1', to = 'revoked' },
+    -- close a purchase that provably was never granted
+    cancel  = { from = "(d.status IN ('review','failed') OR (d.status = 'delivering' AND d.updated_at < UTC_TIMESTAMP() - INTERVAL %d MINUTE))",
+                pre = GRANTED .. ' = 0', to = 'cancelled' },
+    -- retry a purchase that provably was never granted and is not refunded
+    requeue = { from = "(d.status IN ('review','failed') OR (d.status = 'delivering' AND d.updated_at < UTC_TIMESTAMP() - INTERVAL %d MINUTE))",
+                pre = GRANTED .. ' = 0 AND d.refund_requested = 0', to = 'pending' },
+}
+
+local function clean(s, n)
+    s = tostring(s or ''):gsub('[%c]', ' '):gsub('^%s+', ''):gsub('%s+$', '')
+    return s:sub(1, n)
+end
+
+-- Resolve(staff, purchaseId, action, note) -> ok:boolean, message:string
+local function resolve(staff, purchaseId, action, note)
+    local a = ACTIONS[action]
+    if not a then return false, 'unknown action (confirm, revoke, cancel, requeue)' end
+    purchaseId, staff, note = clean(purchaseId, 64), clean(staff, 80), clean(note, 255)
+    if purchaseId == '' or staff == '' then return false, 'purchase id and staff required' end
+    local row = db(function()
+        return MySQL.single.await('SELECT id, status FROM palm6_store_deliveries WHERE purchase_id = ? AND platform = ?',
+            { purchaseId, Config.Platform })
+    end)
+    if not row then return false, 'no such purchase' end
+    local from = row.status
+    local tok = 'staff-' .. token()
+    local claimed = db(function()
+        return MySQL.update.await(([[UPDATE palm6_store_deliveries d SET d.claim_token = ?, d.updated_at = UTC_TIMESTAMP()
+            WHERE d.id = ? AND d.status = ? AND %s AND %s]]):format(a.from:format(STUCK()), a.pre),
+            { tok, row.id, from })
+    end)
+    if tonumber(claimed) ~= 1 then
+        return false, ('%s is not allowed for this purchase (status %s)'):format(action, from)
+    end
+    local stmts = {
+        { query = [[UPDATE palm6_store_deliveries SET status = ?, updated_at = UTC_TIMESTAMP(),
+                      delivered_at = IF(? = 'delivered', COALESCE(delivered_at, UTC_TIMESTAMP()), delivered_at),
+                      revoked_at = IF(? = 'revoked', UTC_TIMESTAMP(), revoked_at),
+                      last_error = IF(? = 'pending', 'requeued by staff', last_error)
+                    WHERE id = ? AND claim_token = ? AND status = ?]],
+          values = { a.to, a.to, a.to, a.to, row.id, tok, from } },
+    }
+    if a.to == 'revoked' then
+        stmts[#stmts + 1] = { query = [[UPDATE palm6_store_entitlements e JOIN palm6_store_deliveries d ON d.purchase_id = e.purchase_id
+                      SET e.revoked_at = UTC_TIMESTAMP()
+                    WHERE e.revoked_at IS NULL AND d.id = ? AND d.claim_token = ? AND d.status = 'revoked']],
+          values = { row.id, tok } }
+    end
+    stmts[#stmts + 1] = { query = [[INSERT INTO palm6_store_audit (purchase_id, action, from_status, to_status, staff, note, token, at)
+                  SELECT purchase_id, ?, ?, status, ?, ?, claim_token, UTC_TIMESTAMP() FROM palm6_store_deliveries
+                   WHERE id = ? AND claim_token = ? AND status = ?]],
+      values = { action, from, staff, note ~= '' and note or nil, row.id, tok, a.to } }
+    stmts[#stmts + 1] = { query = 'UPDATE palm6_store_deliveries SET claim_token = NULL WHERE id = ? AND claim_token = ?',
+      values = { row.id, tok } }
+    local ok = db(function() return MySQL.transaction.await(stmts) end)
+    local audited = tonumber(db(function()
+        return MySQL.scalar.await('SELECT COUNT(*) FROM palm6_store_audit WHERE token = ?', { tok })
+    end)) or 0
+    if not ok or audited ~= 1 then
+        db(function() return MySQL.update.await('UPDATE palm6_store_deliveries SET claim_token = NULL WHERE id = ? AND claim_token = ?', { row.id, tok }) end)
+        return false, 'the purchase changed meanwhile; nothing was done'
+    end
+    print(('[palm6_store] staff %s: %s %s (%s -> %s)'):format(staff, action, purchaseId, from, a.to))
+    return true, ('%s: %s -> %s'):format(purchaseId, from, a.to)
+end
+
+-- Reconcile() -> { drift = n, kinds = {...}, items = {...}, awaiting = n, review = n }
+-- Drift (must be zero):
+--   owed_not_entitled       delivered, not refunded, no active entitlement
+--   refunded_still_entitled revoked/cancelled with an active entitlement
+--   entitled_wrong_status   active entitlement while pending/failed
+--   orphan_entitlement      entitlement with no delivery row
+--   cancelled_but_granted   cancelled although an entitlement was ever granted
+-- Not drift, listed: refunds the sweep has not settled yet (awaiting), review rows.
+-- "Owed" = a vimp row with refund_requested = 0: the perk is still owed. It does
+-- not mean the money is settled (the web reviews partial refunds and disputes).
+-- Rows are inserted by the web only once an order is paid in full; the
+-- game cannot read the web's order tables).
+local DRIFT = {
+    { 'owed_not_entitled', [[SELECT d.purchase_id FROM palm6_store_deliveries d WHERE d.platform = ? AND d.status = 'delivered' AND d.refund_requested = 0 AND ]] .. ACTIVE .. [[ = 0]] },
+    { 'refunded_still_entitled', [[SELECT d.purchase_id FROM palm6_store_deliveries d WHERE d.platform = ? AND d.status IN ('revoked','cancelled') AND ]] .. ACTIVE .. [[ > 0]] },
+    { 'entitled_wrong_status', [[SELECT d.purchase_id FROM palm6_store_deliveries d WHERE d.platform = ? AND d.status IN ('pending','failed') AND ]] .. ACTIVE .. [[ > 0]] },
+    { 'orphan_entitlement', [[SELECT e.purchase_id FROM palm6_store_entitlements e LEFT JOIN palm6_store_deliveries d ON d.purchase_id = e.purchase_id AND d.platform = ? WHERE d.id IS NULL]] },
+    { 'cancelled_but_granted', [[SELECT d.purchase_id FROM palm6_store_deliveries d WHERE d.platform = ? AND d.status = 'cancelled' AND ]] .. GRANTED .. [[ > 0]] },
+}
+
+local function reconcile()
+    local out = { drift = 0, kinds = {}, items = {} }
+    for _, k in ipairs(DRIFT) do
+        local rows = db(function() return MySQL.query.await(k[2], { Config.Platform }) end) or {}
+        out.kinds[k[1]] = #rows
+        out.drift = out.drift + #rows
+        for _, r in ipairs(rows) do out.items[#out.items + 1] = { kind = k[1], purchase_id = r.purchase_id } end
+    end
+    out.awaiting = tonumber(db(function() return MySQL.scalar.await(
+        "SELECT COUNT(*) FROM palm6_store_deliveries WHERE platform = ? AND refund_requested = 1 AND status IN ('pending','delivered')",
+        { Config.Platform }) end)) or 0
+    out.review = tonumber(db(function() return MySQL.scalar.await(
+        "SELECT COUNT(*) FROM palm6_store_deliveries WHERE platform = ? AND status = 'review'", { Config.Platform }) end)) or 0
+    return out
+end
+
+local function staffName(src)
+    if src == 0 then return 'console' end
+    return Bridge.StaffId(src)
+end
+
+local function say(src, lines)
+    if src == 0 then for _, l in ipairs(lines) do print('[palm6_store] ' .. l) end
+    else Bridge.Reply(src, lines) end
+end
+
+-- src 0 = server console. Players need Bridge.IsStaff.
+local function staffOnly(src)
+    if src == 0 or Bridge.IsStaff(src) then return true end
+    Bridge.Notify(src, 'Store', 'Staff only.', 'error')
+    return false
+end
+
+exports('ListReview', function(limit) return listReview(limit) end)
+exports('Resolve', function(staff, purchaseId, action, note) return resolve(staff, purchaseId, action, note) end)
+exports('Reconcile', function() return reconcile() end)
+
+Bridge.RegisterCommand('storereview', function(src)
+    if not enabled() or not staffOnly(src) then return end
+    local lines = {}
+    for _, r in ipairs(listReview(50)) do
+        lines[#lines + 1] = ('%s %s %s refund=%d granted=%d active=%d attempts=%d %s'):format(
+            r.purchase_id, r.sku, r.status, r.refund_requested, r.granted, r.active, r.attempts, r.last_error or '')
+    end
+    if #lines == 0 then lines[1] = 'nothing needs review' end
+    say(src, lines)
+end)
+
+Bridge.RegisterCommand('storeresolve', function(src, args)
+    if not enabled() or not staffOnly(src) then return end
+    local ok, msg = resolve(staffName(src), args[1], args[2], table.concat(args, ' ', 3))
+    say(src, { (ok and 'OK ' or 'REFUSED ') .. msg })
+end)
+
+Bridge.RegisterCommand('storerecon', function(src)
+    if not enabled() or not staffOnly(src) then return end
+    local r = reconcile()
+    local lines = { ('drift %d (awaiting refunds %d, review %d)'):format(r.drift, r.awaiting, r.review) }
+    for _, k in ipairs(DRIFT) do lines[#lines + 1] = ('  %s: %d'):format(k[1], r.kinds[k[1]]) end
+    for i, it in ipairs(r.items) do if i > 20 then break end lines[#lines + 1] = ('  %s %s'):format(it.kind, it.purchase_id) end
+    say(src, lines)
+end)
+
 -- Restart: a delivery interrupted part way. The grant and the 'delivered'
 -- write are one transaction, so a row still 'delivering' normally has no
 -- entitlement: provably nothing was granted, and it goes back to pending.

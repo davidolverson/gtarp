@@ -25,6 +25,9 @@ No client, no real Discord identifier, no payment provider (checkout stays off).
   S13 slow worker (PALM6 WEB condition): worker 1 claims, its row is requeued, worker 2 claims and
       delivers, then worker 1 finishes -> 1 entitlement, 1 toast, worker 2's write kept; variant:
       requeued then refunded and cancelled before worker 1 finishes -> never granted
+  T1-T7 staff tooling (boot 1): review list, audited resolve per action with each guard, a
+      non-staff player refused, two staff resolving one row at once, zero-drift reconciliation
+      with each drift kind injected and detected
   S12 the claim is taken over between claim and grant: the grant transaction commits but matches
       nothing -> no entitlement, no "Unlocked" toast; later recovered and delivered once, with a toast
   Restart: a delivery left mid-claim (status 'delivering', no entitlement: the state a crash
@@ -44,7 +47,7 @@ def stmts(f):
     return [s.strip() for s in re.sub(r'--[^\n]*', '', Path(f).read_text()).split(';') if s.strip()]
 web = [s for s in stmts('tools/gta6/vendor/palm6-web-0007_store.sql') if '`palm6_store_deliveries`' in s]
 ddl = web + stmts('sql/0050_store_entitlements.sql')
-assert len(ddl) == 2, ddl
+assert len(ddl) == 3, ddl
 path = Path(sys.argv[1]) / 'server.lua'
 code = path.read_text()
 marker = " print('P6_OPERATOR_READY')\n"
@@ -61,6 +64,10 @@ block = r"""
      for s,a in pairs(acct) do if t=='discord' and a==id then return s end end
    end
    Bridge.OnPlayerLoaded=function() end
+   local staff,replies={[63]=true},{}
+   Bridge.IsStaff=function(i) return staff[i]==true end
+   Bridge.StaffId=function(i) return 'discord:'..(acct[i] or '?') end
+   Bridge.Reply=function(i,lines) for _,l in ipairs(lines) do replies[#replies+1]={i,l} end end
    Bridge.Notify=function(i,_,msg) notes[#notes+1]={i,msg} if onNotify then local f=onNotify onNotify=nil f() end end
    mod='store'
    do local Config
@@ -216,6 +223,75 @@ block = r"""
      local z=row('o18:founder-supporter')
      assert(z.status=='cancelled' and ent('o18:founder-supporter')==0,'S13 refunded-meanwhile row never granted by the slow worker')
      print('LAB_STORE_SLOW_WORKER_PASS claim, requeue, second claim delivers, slow first worker finishes: 1 entitlement, 1 toast; requeued+refunded meanwhile: cancelled, never granted')
+     -- ===== staff tooling =====
+     local resolve,listReview,recon=api.storeResolve,api.storeListReview,api.storeReconcile
+     local function audits(pid) return tonumber(scalar('SELECT COUNT(*) FROM palm6_store_audit WHERE purchase_id=?',{pid})) end
+     local function setrow(pid,set) update('UPDATE palm6_store_deliveries SET '..set..' WHERE purchase_id=?',{pid}) end
+     local function grant(pid,acc,sku) update("INSERT INTO palm6_store_entitlements (purchase_id,account_type,account_id,sku,granted_at) VALUES (?,'discord',?,?,UTC_TIMESTAMP())",{pid,acc,sku}) end
+     -- staged rows (each as a crash / staff case leaves it)
+     ins('t1:founder-supporter',C,'founder-supporter') setrow('t1:founder-supporter',"status='review',attempts=1") grant('t1:founder-supporter',C,'founder-supporter') -- landed
+     ins('t2:business-starter-pack',C,'business-starter-pack') setrow('t2:business-starter-pack',"status='review',attempts=1") -- never landed
+     ins('t3:vehicle-cosmetic-pass',C,'vehicle-cosmetic-pass') setrow('t3:vehicle-cosmetic-pass',"status='review',attempts=1") grant('t3:vehicle-cosmetic-pass',C,'vehicle-cosmetic-pass') refund('t3:vehicle-cosmetic-pass') -- landed + refunded
+     ins('t4:founder-supporter',B,'founder-supporter') setrow('t4:founder-supporter',"status='failed',attempts=1,last_error='x'") refund('t4:founder-supporter') -- failed + refunded
+     -- T1 review list
+     local listed={} for _,r in ipairs(listReview(100)) do listed[r.purchase_id]=r end
+     assert(listed['t1:founder-supporter'] and listed['t1:founder-supporter'].granted==1 and listed['t2:business-starter-pack'] and listed['t2:business-starter-pack'].granted==0 and listed['o15:vehicle-cosmetic-pass'],'T1 review rows listed with grant state')
+     assert(not listed['o1:founder-supporter'] and not listed['o16:business-starter-pack'],'T1 settled rows not listed')
+     print('LAB_STORE_STAFF_LIST_PASS review/failed rows listed with granted/active counts; delivered rows not listed')
+     -- T2 each action with its guard
+     local ok,msg
+     ok=resolve('discord:'..C,'t2:business-starter-pack','confirm','') assert(not ok,'T2 confirm refused: never granted')
+     ok=resolve('discord:'..C,'t1:founder-supporter','cancel','') assert(not ok,'T2 cancel refused: it was granted')
+     ok=resolve('discord:'..C,'t1:founder-supporter','revoke','') assert(not ok,'T2 revoke refused: not refunded')
+     ok=resolve('discord:'..C,'t4:founder-supporter','requeue','') assert(not ok,'T2 requeue refused: refunded')
+     ok=resolve('discord:'..C,'t1:founder-supporter','bogus','') assert(not ok,'T2 unknown action refused')
+     assert(audits('t1:founder-supporter')==0 and audits('t2:business-starter-pack')==0 and audits('t4:founder-supporter')==0,'T2 refusals write no audit')
+     ok,msg=resolve('discord:'..C,'t1:founder-supporter','confirm','checked the grant log\nline2') assert(ok,'T2 confirm landed row: '..tostring(msg))
+     local t1=row('t1:founder-supporter') assert(t1.status=='delivered' and t1.claim_token==nil and ent('t1:founder-supporter',true)==1,'T2 confirm -> delivered, token released')
+     ok=resolve('discord:'..C,'t1:founder-supporter','confirm','') assert(not ok and audits('t1:founder-supporter')==1,'T2 confirm twice refused, one audit')
+     ok=resolve('discord:'..C,'t3:vehicle-cosmetic-pass','revoke','refund') assert(ok and row('t3:vehicle-cosmetic-pass').status=='revoked' and ent('t3:vehicle-cosmetic-pass',true)==0 and ent('t3:vehicle-cosmetic-pass')==1,'T2 revoke -> revoked, entitlement revoked')
+     ok=resolve('discord:'..C,'t4:founder-supporter','cancel','') assert(ok and row('t4:founder-supporter').status=='cancelled','T2 cancel never-granted failed row')
+     ok=resolve('discord:'..C,'t2:business-starter-pack','requeue','') assert(ok and row('t2:business-starter-pack').status=='pending','T2 requeue never-granted review row')
+     sweep() assert(row('t2:business-starter-pack').status=='delivered' and ent('t2:business-starter-pack')==1,'T2 requeued row delivered once')
+     local a=MySQL.single.await("SELECT * FROM palm6_store_audit WHERE purchase_id='t1:founder-supporter'")
+     assert(a.action=='confirm' and a.from_status=='review' and a.to_status=='delivered' and a.staff=='discord:'..C and a.note=='checked the grant log line2' and a.at~=nil,'T2 audit row content (control chars stripped)')
+     print('LAB_STORE_STAFF_RESOLVE_PASS confirm/revoke/cancel/requeue each refused when its guard fails (no audit) and applied with one audit row when it holds; requeued row delivered once')
+     -- T3 non-staff player refused; staff player and console allowed
+     ins('t5:business-starter-pack',B,'business-starter-pack') setrow('t5:business-starter-pack',"status='review',attempts=1")
+     local nb=#notes
+     cmds.storeresolve(62,{'t5:business-starter-pack','cancel','x'})
+     assert(row('t5:business-starter-pack').status=='review' and audits('t5:business-starter-pack')==0 and notes[nb+1] and notes[nb+1][2]=='Staff only.','T3 non-staff refused')
+     cmds.storereview(62,{}) assert(#replies==0,'T3 non-staff gets no list')
+     cmds.storeresolve(63,{'t5:business-starter-pack','cancel','never','landed'})
+     local a5=MySQL.single.await("SELECT * FROM palm6_store_audit WHERE purchase_id='t5:business-starter-pack'")
+     assert(row('t5:business-starter-pack').status=='cancelled' and a5 and a5.staff=='discord:'..C and a5.note=='never landed','T3 staff player resolves, audited as their id')
+     assert(replies[#replies][2]:find('^OK '),'T3 staff gets OK reply')
+     print('LAB_STORE_STAFF_GATE_PASS non-staff player refused (no change, no audit, no list); staff player resolves with their id in the audit')
+     -- T4 two staff resolving one row at once
+     ins('t6:founder-supporter',B,'founder-supporter') setrow('t6:founder-supporter',"status='review',attempts=1")
+     local wins,done=0,0
+     for k=1,2 do startWorker(function() local r=resolve('staff'..k,'t6:founder-supporter',k==1 and 'cancel' or 'requeue','') if r then wins=wins+1 end done=done+1 end) end
+     for _=1,200 do if done==2 then break end Wait(25) end
+     assert(done==2 and wins==1 and audits('t6:founder-supporter')==1,'T4 exactly one of two concurrent resolutions applied ('..wins..' wins)')
+     print('LAB_STORE_STAFF_RACE_PASS two staff on one row at once: one applied, one refused, one audit row')
+     -- T5 reconciliation: clean, then each drift kind injected and detected
+     sweep()
+     local r0=recon()
+     assert(r0.drift==0,'T5 clean reconcile drift '..tostring(r0.drift))
+     local function inject(kind,doit,undo) doit() local r=recon() undo() assert(r.kinds[kind]==1 and r.drift==1,'T5 detects '..kind..' ('..tostring(r.kinds[kind])..'/'..tostring(r.drift)..')') end
+     inject('owed_not_entitled',function() update("UPDATE palm6_store_entitlements SET revoked_at=UTC_TIMESTAMP() WHERE purchase_id='o1:founder-supporter'") end,
+                                function() update("UPDATE palm6_store_entitlements SET revoked_at=NULL WHERE purchase_id='o1:founder-supporter'") end)
+     inject('refunded_still_entitled',function() update("UPDATE palm6_store_entitlements SET revoked_at=NULL WHERE purchase_id='t3:vehicle-cosmetic-pass'") end,
+                                function() update("UPDATE palm6_store_entitlements SET revoked_at=UTC_TIMESTAMP() WHERE purchase_id='t3:vehicle-cosmetic-pass'") end)
+     inject('entitled_wrong_status',function() setrow('o1:founder-supporter',"status='failed'") end, function() setrow('o1:founder-supporter',"status='delivered'") end)
+     inject('orphan_entitlement',function() grant('zz:orphan',A,'founder-supporter') end, function() update("DELETE FROM palm6_store_entitlements WHERE purchase_id='zz:orphan'") end)
+     inject('cancelled_but_granted',function() update("INSERT INTO palm6_store_entitlements (purchase_id,account_type,account_id,sku,granted_at,revoked_at) VALUES ('t4:founder-supporter','discord',?,'founder-supporter',UTC_TIMESTAMP(),UTC_TIMESTAMP())",{B}) end,
+                                function() update("DELETE FROM palm6_store_entitlements WHERE purchase_id='t4:founder-supporter'") end)
+     ins('t7:vehicle-cosmetic-pass',A,'vehicle-cosmetic-pass') refund('t7:vehicle-cosmetic-pass')
+     local r1=recon() assert(r1.drift==0 and r1.awaiting==1,'T5 unsettled refund is awaiting, not drift') sweep()
+     local r2=recon() assert(r2.drift==0 and r2.awaiting==0,'T5 clean after sweep')
+     cmds.storerecon(0,{})
+     print(('LAB_STORE_STAFF_RECON_PASS clean drift 0 (review %d); each of 5 drift kinds injected alone -> detected as exactly 1; unsettled refund counted as awaiting, not drift'):format(r2.review))
      -- state a crash leaves: claimed, no entitlement; and an interrupted revoke
      ins('o11:founder-supporter',B,'founder-supporter')
      update("UPDATE palm6_store_deliveries SET status='delivering',claim_token='crashed',attempts=1 WHERE purchase_id='o11:founder-supporter'")

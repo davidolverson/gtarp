@@ -47,3 +47,24 @@ end
 function Bridge.Notify(src, title, msg, t)
     TriggerClientEvent('ox_lib:notify', src, { title = title, description = msg, type = t or 'inform' })
 end
+
+-- Staff gate for the store tooling: ACE permission palm6.store.staff
+-- (grant with: add_ace group.admin palm6.store.staff allow).
+function Bridge.IsStaff(src)
+    return IsPlayerAceAllowed(src, 'palm6.store.staff') == true
+end
+
+-- Who did it, for the audit record: the staff member's Discord or licence id.
+function Bridge.StaffId(src)
+    local d = discordOf(src)
+    if d then return 'discord:' .. d end
+    return GetPlayerIdentifierByType(src, 'license') or ('src:' .. tostring(src))
+end
+
+function Bridge.Reply(src, lines)
+    for _, l in ipairs(lines) do Bridge.Notify(src, 'Store', l, 'inform') end
+end
+
+function Bridge.RegisterCommand(name, handler)
+    RegisterCommand(name, handler, false)
+end

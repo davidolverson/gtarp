@@ -345,7 +345,7 @@ The lab loads that table's DDL verbatim (`tools/gta6/vendor/palm6-web-0007_store
 | Reading a real player's Discord id on VI:MP | the 0.3.6 server binary lists a `discord:` identifier kind and `GetPlayerIdentifierByType`; never read from a client | CLIENT-BLOCKED |
 | Web column grants enforced against the game user | verified by PALM6 WEB on MariaDB 10.11; not in this lab | SIMULATED here |
 
-Both boots `wrapper_rc=0` (`store/`, run store8 on the committed code). DB readback is in `store/evidence-boot2.txt`. Mutants m25-m27 were built from a working tree that also held an unfinished, not-yet-committed staff tooling block (it only registers commands and exports); m19-m24 are from the previous commit's code.
+Both boots `wrapper_rc=0` (`store/`, run staff1 on the committed code, which includes the staff tooling). DB readback is in `store/evidence-boot2.txt`. Mutants m25-m27 were built from a working tree that also held an unfinished, not-yet-committed staff tooling block (it only registers commands and exports); m19-m24 are from the previous commit's code.
 
 Mutants (`store/mutants/`):
 
@@ -365,8 +365,45 @@ Mutants (`store/mutants/`):
 
 The first m21 attempt survived because the mutation was inert (the join already restricts to the purchase). It was redone on the join. The first run's log was overwritten by the rerun in the same run dir; its result (rc 0) is recorded only here.
 
+### Staff tooling (`/storereview`, `/storeresolve`, `/storerecon`)
+
+Staff only: the server console, or a player with the ACE `palm6.store.staff` (`add_ace group.admin palm6.store.staff allow`). The same functions are exports (`ListReview`, `Resolve`, `Reconcile`) for a later staff screen.
+- **List.** `review` and `failed` rows, claims idle in `delivering` past `StuckMinutes`, and refunds not settled after it. Each row shows whether an entitlement was ever granted and whether it is active.
+- **Resolve** `<purchase_id> <action> [note]`. Each action is allowed only from certain statuses and only when its precondition holds in the database:
+
+  | Action | From | Precondition | To |
+  |---|---|---|---|
+  | confirm | review | active entitlement, not refunded | delivered |
+  | revoke | review, delivered | granted, refunded | revoked (entitlement revoked) |
+  | cancel | review, failed, idle delivering | never granted | cancelled |
+  | requeue | review, failed, idle delivering | never granted, not refunded | pending |
+
+  The row is claimed with a staff token in one conditional UPDATE. Then one transaction changes the status under that token, applies the entitlement change, writes the audit row (copied from the row only if the status change landed) and releases the token. `palm6_store_audit` (game-owned, in `sql/0050`) records staff id, action, from/to status, note (control characters stripped, 255 max, staff-only) and UTC time. A refused resolution writes nothing.
+- **Reconcile.** Drift must be zero. It counts five kinds: owed but not entitled, refunded but still entitled, entitled while pending/failed, entitlement with no delivery row, cancelled although granted. "Owed" means `refund_requested=0` (agreed with PALM6 WEB: the money may still be under review on the web side). Unsettled refunds and review rows are listed as context, not drift.
+
+| Case | Result | Label |
+|---|---|---|
+| T1 review list | `LAB_STORE_STAFF_LIST_PASS` | TESTED |
+| T2 each action refused when its guard fails (no audit), applied with one audit row when it holds; requeued row delivered once | `LAB_STORE_STAFF_RESOLVE_PASS` | TESTED |
+| T3 non-staff player refused (no change, no audit, no list); staff player audited under their id | `LAB_STORE_STAFF_GATE_PASS` | TESTED (ACE check stubbed in the lab bridge) |
+| T4 two staff resolve one row at once | `LAB_STORE_STAFF_RACE_PASS`: one applied, one audit | TESTED |
+| T5 reconciliation clean, then each of the 5 drift kinds injected alone | `LAB_STORE_STAFF_RECON_PASS`: each detected as exactly 1; unsettled refund = awaiting, not drift | TESTED |
+| Staff command from a real client, ACE from a real VI:MP permission system | | CLIENT-BLOCKED |
+
+Mutants (`store/mutants/`, one per guard):
+
+| Mutant | Change | Result |
+|---|---|---|
+| m28 | staff gate always passes | FAIL rc 1 at `T3 non-staff refused` |
+| m29 | confirm without a landed entitlement | FAIL rc 1 at `T2 confirm refused: never granted` |
+| m30 | cancel even if granted | FAIL rc 1 at `T2 cancel refused: it was granted` |
+| m31 | revoke without a refund | FAIL rc 1 at `T2 revoke refused: not refunded` |
+| m32 | requeue a refunded row | FAIL rc 1 at `T2 requeue refused: refunded` |
+| m33 | confirm from any status | FAIL rc 1 at `T2 confirm twice refused, one audit` |
+| m34 | reconcile's orphan check broken | FAIL rc 1 at `T5 detects orphan_entitlement (0/0)` |
+
 Gaps:
-- No staff screen for `review` or `failed` rows (the web doc lists this too).
+- No staff screen for `review` or `failed` rows yet; the commands and exports are the backend for one.
 - Game features do not consume entitlements yet. What each SKU unlocks in game is not designed.
 - Discord-id availability on VI:MP is unproven (above).
 - Column grants are not enforced in this lab.

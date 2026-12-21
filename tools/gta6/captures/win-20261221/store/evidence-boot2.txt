@@ -1,35 +1,34 @@
-# lab6 evidence store8 boot2 live 2026-12-21T22:35:37Z
+# lab6 evidence staff1 boot2 live 2026-12-21T22:40:36Z
 ## PID 30980 mariadbd elevated=1 integrity=0x3000
 TCP LISTEN 127.0.0.1:33977 pid=30980
 ## PID 40580 mariadbd elevated=0 integrity=0x2000
 TCP LISTEN 127.0.0.1:33306 pid=40580
-## PID 48012 vimp-server elevated=0 integrity=0x2000
-TCP LISTEN 127.0.0.1:7788 pid=48012
-UDP 127.0.0.1:7788 pid=48012
-## PID 41564 node elevated=0 integrity=0x2000
+## PID 46684 vimp-server elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:7788 pid=46684
+UDP 127.0.0.1:7788 pid=46684
+## PID 47972 node elevated=0 integrity=0x2000
 ## netstat -ano (lab ports 7788, 33306)
-TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       48012
+TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       46684
 TCP    127.0.0.1:33306        0.0.0.0:0              LISTENING       40580
-TCP    127.0.0.1:33306        127.0.0.1:58447        TIME_WAIT       0
-TCP    127.0.0.1:33306        127.0.0.1:58451        TIME_WAIT       0
-TCP    127.0.0.1:33306        127.0.0.1:61248        ESTABLISHED     40580
-TCP    127.0.0.1:33306        127.0.0.1:64680        TIME_WAIT       0
-TCP    127.0.0.1:33306        127.0.0.1:64681        TIME_WAIT       0
-TCP    127.0.0.1:33306        127.0.0.1:64683        TIME_WAIT       0
-TCP    127.0.0.1:58447        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:58453        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:61248        127.0.0.1:33306        ESTABLISHED     41564
-TCP    127.0.0.1:61369        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:61370        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:61371        127.0.0.1:33306        TIME_WAIT       0
-TCP    127.0.0.1:64680        127.0.0.1:33306        TIME_WAIT       0
-UDP    127.0.0.1:7788         *:*                                    48012
+TCP    127.0.0.1:33306        127.0.0.1:54573        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:54574        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:54575        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:56666        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:56667        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:56668        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:64742        ESTABLISHED     40580
+TCP    127.0.0.1:54573        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:54575        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:56666        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:56668        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:64742        127.0.0.1:33306        ESTABLISHED     47972
+UDP    127.0.0.1:7788         *:*                                    46684
 ## MariaDB (root option file, values only)
 version=10.11.20-MariaDB bind_address=127.0.0.1 port=33306 skip_networking=OFF
 account lab6@127.0.0.1
 GRANT USAGE ON *.* TO `lab6`@`127.0.0.1` IDENTIFIED BY PASSWORD 'REDACTED'
 GRANT ALL PRIVILEGES ON `lab6`.* TO `lab6`@`127.0.0.1`
-## readback as lab6: SELECT purchase_id,order_id,platform,sku,status,refund_requested,attempts,last_error,delivered_to,delivered_at IS NOT NULL AS delivered,revoked_at IS NOT NULL AS revoked FROM palm6_store_deliveries ORDER BY id; SELECT purchase_id,account_id,sku,revoked_at IS NULL AS active FROM palm6_store_entitlements ORDER BY id;
+## readback as lab6: SELECT purchase_id,order_id,platform,sku,status,refund_requested,attempts,last_error,delivered_to,delivered_at IS NOT NULL AS delivered,revoked_at IS NOT NULL AS revoked FROM palm6_store_deliveries ORDER BY id; SELECT purchase_id,account_id,sku,revoked_at IS NULL AS active FROM palm6_store_entitlements ORDER BY id; SELECT purchase_id,action,from_status,to_status,staff,note,at IS NOT NULL AS stamped FROM palm6_store_audit ORDER BY id;
 purchase_id	order_id	platform	sku	status	refund_requested	attempts	last_error	delivered_to	delivered	revoked
 o1:founder-supporter	o1	vimp	founder-supporter	delivered	0	1	NULL	discord:100000000000000061	1	0
 o2:business-starter-pack	o2	vimp	business-starter-pack	delivered	0	1	NULL	discord:100000000000000062	1	0
@@ -60,6 +59,13 @@ o16:business-starter-pack	o16	vimp	business-starter-pack	delivered	0	2	NULL	disc
 o13:vehicle-cosmetic-pass	o13	vimp	vehicle-cosmetic-pass	delivered	0	2	NULL	discord:100000000000000061	1	0
 o17:founder-supporter	o17	vimp	founder-supporter	delivered	0	2	NULL	discord:100000000000000063	1	0
 o18:founder-supporter	o18	vimp	founder-supporter	cancelled	1	1	NULL	NULL	0	0
+t1:founder-supporter	t1	vimp	founder-supporter	delivered	0	1	NULL	NULL	1	0
+t2:business-starter-pack	t2	vimp	business-starter-pack	delivered	0	2	NULL	discord:100000000000000063	1	0
+t3:vehicle-cosmetic-pass	t3	vimp	vehicle-cosmetic-pass	revoked	1	1	NULL	NULL	0	1
+t4:founder-supporter	t4	vimp	founder-supporter	cancelled	1	1	x	NULL	0	0
+t5:business-starter-pack	t5	vimp	business-starter-pack	cancelled	0	1	NULL	NULL	0	0
+t6:founder-supporter	t6	vimp	founder-supporter	delivered	0	2	NULL	discord:100000000000000062	1	0
+t7:vehicle-cosmetic-pass	t7	vimp	vehicle-cosmetic-pass	cancelled	1	0	NULL	NULL	0	0
 o11:founder-supporter	o11	vimp	founder-supporter	delivered	0	2	NULL	discord:100000000000000062	1	0
 o12:founder-supporter	o12	vimp	founder-supporter	review	0	1	interrupted after grant; staff check	NULL	0	0
 purchase_id	account_id	sku	active
@@ -85,5 +91,16 @@ o14:founder-supporter	100000000000000062	founder-supporter	1
 o16:business-starter-pack	100000000000000062	business-starter-pack	1
 o13:vehicle-cosmetic-pass	100000000000000061	vehicle-cosmetic-pass	1
 o17:founder-supporter	100000000000000063	founder-supporter	1
+t1:founder-supporter	100000000000000063	founder-supporter	1
+t3:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	0
+t2:business-starter-pack	100000000000000063	business-starter-pack	1
+t6:founder-supporter	100000000000000062	founder-supporter	1
 o12:founder-supporter	100000000000000063	founder-supporter	1
 o11:founder-supporter	100000000000000062	founder-supporter	1
+purchase_id	action	from_status	to_status	staff	note	stamped
+t1:founder-supporter	confirm	review	delivered	discord:100000000000000063	checked the grant log line2	1
+t3:vehicle-cosmetic-pass	revoke	review	revoked	discord:100000000000000063	refund	1
+t4:founder-supporter	cancel	failed	cancelled	discord:100000000000000063	NULL	1
+t2:business-starter-pack	requeue	review	pending	discord:100000000000000063	NULL	1
+t5:business-starter-pack	cancel	review	cancelled	discord:100000000000000063	never landed	1
+t6:founder-supporter	requeue	review	pending	staff2	NULL	1

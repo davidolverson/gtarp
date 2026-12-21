@@ -1,0 +1,132 @@
+[22:43:00] VI:MP server "lab6 private" v0.3.6 on 127.0.0.1:7788 (protocol 2, 20 Hz, range 300 m, max 32)
+[22:43:00] pvp: rule on (vimp_pvp); hits capped at 250 damage, 20/s, 1000 m; /passive, /pvp, /pvp status
+[22:43:00] clients: VI:MP 0.3.6 or newer (vimp_min_client_version; off lets in any)
+[22:43:00] server log: on: this console also goes to server\server-logs\2026-12-21_22-43-00.log (UTC name; 0 MB there of 500, vimp_server_log_total_mb)
+[22:43:00] integrity: players' games report their program files; only VI:MP's own in mods, nothing unsigned from outside the game's folder (0 allowed, 0 blocked by server.cfg)
+[22:43:00] resources: made a new key in <LAB>\sk9-m30\server\resources.key; keep this file (back it up, copy it when you move the server) and keep it private: a new key makes every player download the resources again
+[22:43:00] resource oxmysql: 1 server script(s), 5 client file(s)
+[22:43:00] resource citylab: 2 server script(s), 4 client file(s)
+[22:43:00] database: server\vimp.db (SQLite; server KVP, VimpDbQuery and the oxmysql resource)
+[22:43:01] started oxmysql
+[22:43:01] [js] Node.js v24.14.0 runs the resources' server JavaScript (vimp_js)
+[22:43:01] started citylab
+[22:43:01] 2 resource(s), 6 convar(s); client files: 311.4 KB
+[22:43:01] features: none (chat, playerlist, playernames, playerblips: on while a resource of that name runs)
+[22:43:01] masterlist: off (set sv_master 1 in server.cfg to be listed)
+[22:43:01] loop: up to 64 datagram(s) a pass (vimp_recv_batch), waiting no longer than until the next tick
+[22:43:01] world: on: 12:00, the weather is am_sunny
+[22:43:01] [oxmysql] [10.11.20-MariaDB] Database server connection established!
+[22:43:02] [citylab] LABUI {"single":false,"title":"gangs","rows":["Gang management","Create a gang Found your own crew"],"accent":"#D6A950","tag":"gangs","action":"show"}
+[22:43:03] [citylab] LABUI {"single":false,"title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $0","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"accent":"#D6A950","tag":"gangs","action":"show"}
+[22:43:03] [citylab] LABUI {"single":false,"title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $700","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"accent":"#D6A950","tag":"gangs","action":"show"}
+[22:43:04] [citylab] LAB_GANG_PASS
+[22:43:04] [citylab] [palm6_courier] loaded 1 open postings
+[22:43:04] [citylab] [palm6_courier] loaded 0 open postings
+[22:43:05] [citylab] LABUI {"single":false,"title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $500","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"accent":"#D6A950","tag":"gangs","action":"show"}
+[22:43:05] [citylab] [palm6_economy] scoreboard online — /economy aggregates the crime economy for staff
+[22:43:05] [citylab] LABUI {"single":false,"title":"Palm6 crime economy","rows":["laundering:  offline","seizure:     offline","numbers:     offline","protection:  offline","loanshark:   offline","smuggling:   offline","drugs:       offline","gangs:       1 gang(s), 1 member(s), $500 in vaults, top rep 0","market:      offline","-- dirty minted ~$0 | removed (laundered+forfeited) ~$0 | net in play ~$0","   (net excludes recipe bank-robbery minting + black-market spend)"],"accent":"#D6A950","tag":"economy","action":"show"}
+[22:43:05] [citylab] LAB_ECONOMY_PASS
+[22:43:05] [citylab] [palm6_mdt] desk online — 0 active BOLO(s), 0 active warrant(s), 0 report(s), 0 booking(s), 0 call(s)/24h; contract built-in defaults, case system offline, call log ON
+[22:43:05] [citylab] LABUI {"single":false,"title":"mdt","rows":["#1 [60m left] Harbor vehicle notice — Tester 2","/boloclear [#] to resolve"],"accent":"#D6A950","tag":"mdt","action":"show"}
+[22:43:06] [citylab] LABUI {"single":false,"title":"inventory","rows":["MDT Tablet","Weight: 700 g","Quantity: 1"],"accent":"#D6A950","tag":"inventory","action":"show"}
+[22:43:06] [citylab] LAB_MDT_INVENTORY_PASS
+[22:43:06] [citylab] [palm6_store] delivery queue online (platform vimp); 0 interrupted delivery(ies) requeued, 0 sent to review
+[22:43:07] [citylab] LAB_STORE_DELIVER_PASS offline account delivered once (attempts 1), unlock visible online on that account only, replay no-op
+[22:43:08] [citylab] LAB_STORE_REPLAY_PASS same purchase_id inserted twice: 1 row, 1 entitlement
+[22:43:10] [oxmysql] [10.11.20-MariaDB] citylab took 583.2266ms to execute a query!
+SELECT * FROM palm6_store_deliveries WHERE platform = ? AND refund_requested = 1 AND status IN ('pending','delivered','failed','review') ORDER BY id ["vimp"]
+[22:43:10] [oxmysql] [10.11.20-MariaDB] citylab took 587.4458ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892989-303900998-4",5,"vimp"]
+[22:43:10] [oxmysql] [10.11.20-MariaDB] citylab took 580.7267ms to execute a query!
+SELECT * FROM palm6_store_deliveries WHERE platform = ? AND refund_requested = 1 AND status IN ('pending','delivered','failed','review') ORDER BY id ["vimp"]
+[22:43:10] [oxmysql] [10.11.20-MariaDB] citylab took 597.7411ms to execute a query!
+SELECT * FROM palm6_store_deliveries WHERE platform = ? AND status = 'pending' AND refund_requested = 0 ORDER BY id ["vimp"]
+[22:43:10] [oxmysql] [10.11.20-MariaDB] citylab took 563.2491ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892989-1942652981-6",5,"vimp"]
+[22:43:10] [oxmysql] [10.11.20-MariaDB] citylab took 214.6600ms to execute a query!
+INSERT IGNORE INTO palm6_store_entitlements (purchase_id, account_type, account_id, sku, granted_at)
+                        SELECT purchase_id, account_type, account_id, sku, UTC_TIMESTAMP() FROM palm6_store_deliveries
+                        WHERE id = ? AND claim_token = ? AND status = 'delivered' [5,"1797892989-303900998-4"]
+[22:43:10] [oxmysql] [10.11.20-MariaDB] citylab took 219.2623ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892990-1472558525-21",9,"vimp"]
+[22:43:10] [oxmysql] [10.11.20-MariaDB] citylab took 204.5743ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892990-705490556-23",6,"vimp"]
+[22:43:10] [oxmysql] [10.11.20-MariaDB] citylab took 210.8130ms to execute a query!
+SELECT COUNT(*) FROM palm6_store_deliveries WHERE id = ? AND claim_token = ? AND status = 'delivered' [6,"1797892989-598867446-7"]
+[22:43:10] [oxmysql] [10.11.20-MariaDB] citylab took 241.0355ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892990-34168426-24",9,"vimp"]
+[22:43:11] [oxmysql] [10.11.20-MariaDB] citylab took 204.3991ms to execute a query!
+UPDATE palm6_store_deliveries SET status = 'delivered', delivered_at = UTC_TIMESTAMP(),
+                        delivered_to = ?, last_error = NULL, updated_at = UTC_TIMESTAMP()
+                        WHERE id = ? AND claim_token = ? AND status = 'delivering' ["discord:100000000000000063",8,"1797892990-1741338984-17"]
+[22:43:11] [oxmysql] [10.11.20-MariaDB] citylab took 579.1914ms to execute a query!
+INSERT IGNORE INTO palm6_store_entitlements (purchase_id, account_type, account_id, sku, granted_at)
+                        SELECT purchase_id, account_type, account_id, sku, UTC_TIMESTAMP() FROM palm6_store_deliveries
+                        WHERE id = ? AND claim_token = ? AND status = 'delivered' [8,"1797892990-1741338984-17"]
+[22:43:11] [oxmysql] [10.11.20-MariaDB] citylab took 834.7671ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892991-740175367-31",7,"vimp"]
+[22:43:11] 0 player(s) [], 0 entities | in 0 pkt/s | out 0 pkt/s, 0.0 KB/s | loop: longest pass 580.1 ms, tick up to 840.6 ms late, up to 0 datagram(s) a pass
+[22:43:11] [oxmysql] [10.11.20-MariaDB] citylab took 929.7726ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892991-420901835-30",8,"vimp"]
+[22:43:11] [oxmysql] [10.11.20-MariaDB] citylab took 924.1828ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892991-658632019-32",8,"vimp"]
+[22:43:12] [oxmysql] [10.11.20-MariaDB] citylab took 1137.2647ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892991-1186560410-33",8,"vimp"]
+[22:43:12] [oxmysql] [10.11.20-MariaDB] citylab took 630.0473ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892991-1819551993-34",10,"vimp"]
+[22:43:12] [oxmysql] [10.11.20-MariaDB] citylab took 339.0243ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892991-1238813419-35",8,"vimp"]
+[22:43:12] [oxmysql] [10.11.20-MariaDB] citylab took 209.1552ms to execute a query!
+SELECT COUNT(*) FROM palm6_store_deliveries WHERE id = ? AND claim_token = ? AND status = 'delivered' [9,"1797892990-1472558525-21"]
+[22:43:12] [oxmysql] [10.11.20-MariaDB] citylab took 214.5351ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892992-1784516611-47",10,"vimp"]
+[22:43:12] [oxmysql] [10.11.20-MariaDB] citylab took 214.4185ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892992-1839208791-48",11,"vimp"]
+[22:43:12] [oxmysql] [10.11.20-MariaDB] citylab took 213.4636ms to execute a query!
+SELECT COUNT(*) FROM palm6_store_deliveries WHERE id = ? AND claim_token = ? AND status = 'delivered' [10,"1797892990-1909290983-29"]
+[22:43:12] [oxmysql] [10.11.20-MariaDB] citylab took 233.9438ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892992-212677785-49",9,"vimp"]
+[22:43:12] [oxmysql] [10.11.20-MariaDB] citylab took 209.5557ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892992-1324613771-56",10,"vimp"]
+[22:43:13] [oxmysql] [10.11.20-MariaDB] citylab took 275.8435ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892992-232359433-57",12,"vimp"]
+[22:43:13] [oxmysql] [10.11.20-MariaDB] citylab took 433.8681ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892992-1787746188-59",12,"vimp"]
+[22:43:13] [oxmysql] [10.11.20-MariaDB] citylab took 431.5425ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892992-2114839915-60",12,"vimp"]
+[22:43:13] [oxmysql] [10.11.20-MariaDB] citylab took 323.4799ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892992-17599136-61",13,"vimp"]
+[22:43:13] [oxmysql] [10.11.20-MariaDB] citylab took 268.2895ms to execute a query!
+UPDATE palm6_store_deliveries SET status = 'delivered', delivered_at = UTC_TIMESTAMP(),
+                        delivered_to = ?, last_error = NULL, updated_at = UTC_TIMESTAMP()
+                        WHERE id = ? AND claim_token = ? AND status = 'delivering' ["discord:100000000000000063",12,"1797892992-1766169490-50"]
+[22:43:13] [oxmysql] [10.11.20-MariaDB] citylab took 424.6892ms to execute a query!
+UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND platform = ? AND status = 'pending' AND refund_requested = 0 ["delivering","1797892992-1437857798-62",11,"vimp"]
+[22:43:13] [citylab] LAB_STORE_CONCURRENT_PASS 8 concurrent sweeps x 10 rows: 10 entitlements, every row claimed once; InnoDB deadlock victims (lost claims, retried): 0
+[22:43:14] [citylab] [palm6_store] purchase o4:founder-supporter failed: qty must be 1 in v1
+[22:43:14] [citylab] [palm6_store] purchase o4:gold-coins failed: unknown sku
+[22:43:14] [citylab] [palm6_store] purchase o4b:founder-supporter failed: unsupported account type
+[22:43:16] [citylab] LAB_STORE_REJECT_PASS qty 2 / unknown sku / license account -> failed (staff-safe errors), nothing granted; refunded failed row -> cancelled
+[22:43:17] [oxmysql] [10.11.20-MariaDB] citylab took 398.3716ms to execute a query!
+SELECT * FROM palm6_store_deliveries WHERE purchase_id=? ["o5:founder-supporter"]
+[22:43:17] [citylab] LAB_STORE_PLATFORM_PASS fivem row never read (pending, 0 attempts)
+[22:43:18] [citylab] LAB_STORE_REFUND_BEFORE_PASS refunded before delivery: cancelled, never entitled
+[22:43:19] [citylab] LAB_STORE_REFUND_RACE_PASS refund landed between read and claim: claim refused, then cancelled, never entitled
+[22:43:21] [citylab] LAB_STORE_REFUND_AFTER_PASS refund right after delivery: revoked on the next sweep, unlock gone, repeat sweep no-op
+[22:43:21] 0 player(s) [], 0 entities | in 0 pkt/s | out 0 pkt/s, 0.0 KB/s | loop: longest pass 382.2 ms, tick up to 908.4 ms late, up to 0 datagram(s) a pass
+[22:43:22] [citylab] LAB_STORE_SHARED_SKU_PASS 2 purchases of one SKU: refund 1 keeps the unlock, refund both removes it
+[22:43:24] [citylab] LAB_STORE_REDELIVER_PASS dispute won: new purchase_id delivered, old row still revoked
+[22:43:26] [citylab] LAB_STORE_STUCK_SWEEP_PASS ordinary sweep: stale ungranted claim requeued + delivered once (attempts 2), stale granted claim -> review, fresh claim untouched
+[22:43:27] [citylab] LAB_STORE_NO_FALSE_TOAST_PASS claim taken over before the grant: transaction matched nothing, no entitlement, no toast; recovered later: delivered once, 1 toast
+[22:43:29] [citylab] LAB_STORE_SLOW_WORKER_PASS claim, requeue, second claim delivers, slow first worker finishes: 1 entitlement, 1 toast; requeued+refunded meanwhile: cancelled, never granted
+[22:43:30] [citylab] LAB_STORE_STAFF_LIST_PASS review/failed rows listed with granted/active counts; delivered rows not listed
+[22:43:30] [citylab] [palm6_store] staff discord:100000000000000063: cancel t1:founder-supporter (review -> cancelled)
+[22:43:30] [citylab] error: citylab/server.lua:3600: T2 cancel refused: it was granted
+[wrapper] stopping: failure line
+stack traceback:
+	[C]: in function 'assert'
+	citylab/server.lua:3600: in function <citylab/server.lua:12>
+[wrapper] server exited rc=3221225786 (failure line)
+[wrapper] failure: [22:43:30] [citylab] error: citylab/server.lua:3600: T2 cancel refused: it was granted
+[wrapper] VERDICT FAIL rc=1 missing=['LAB_STORE_STAFF_RESOLVE_PASS', 'LAB_STORE_STAFF_GATE_PASS', 'LAB_STORE_STAFF_RACE_PASS', 'LAB_STORE_STAFF_RECON_PASS', 'LAB_STORE_PASS', 'P6_OPERATOR_READY'] failures=1
+wrapper_rc=1

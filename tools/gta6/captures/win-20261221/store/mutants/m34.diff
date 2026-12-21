@@ -1,0 +1,11 @@
+--- <REPO>/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:37:36.017968400 -0600
++++ <REPO-lab6>/mut9-m34/resources/[custom]/palm6_store/server/main.lua	2026-12-21 16:41:25.113261600 -0600
+@@ -376,7 +376,7 @@
+     { 'owed_not_entitled', [[SELECT d.purchase_id FROM palm6_store_deliveries d WHERE d.platform = ? AND d.status = 'delivered' AND d.refund_requested = 0 AND ]] .. ACTIVE .. [[ = 0]] },
+     { 'refunded_still_entitled', [[SELECT d.purchase_id FROM palm6_store_deliveries d WHERE d.platform = ? AND d.status IN ('revoked','cancelled') AND ]] .. ACTIVE .. [[ > 0]] },
+     { 'entitled_wrong_status', [[SELECT d.purchase_id FROM palm6_store_deliveries d WHERE d.platform = ? AND d.status IN ('pending','failed') AND ]] .. ACTIVE .. [[ > 0]] },
+-    { 'orphan_entitlement', [[SELECT e.purchase_id FROM palm6_store_entitlements e LEFT JOIN palm6_store_deliveries d ON d.purchase_id = e.purchase_id AND d.platform = ? WHERE d.id IS NULL]] },
++    { 'orphan_entitlement', [[SELECT e.purchase_id FROM palm6_store_entitlements e LEFT JOIN palm6_store_deliveries d ON d.platform = ? WHERE d.id IS NULL]] },
+     { 'cancelled_but_granted', [[SELECT d.purchase_id FROM palm6_store_deliveries d WHERE d.platform = ? AND d.status = 'cancelled' AND ]] .. GRANTED .. [[ > 0]] },
+ }
+ 
