@@ -4,6 +4,28 @@ Status 2026-12-21: **plan only.** No file has been deleted, moved or disabled. E
 
 David, 22:11Z: "we not doing fivem we doing gta 6".
 
+## Status 2026-12-21 23:45Z
+
+**The live deploy repo is `BlacklineDevs/palm6-server`, not this repo.**
+- `davidolverson/gtarp` is a fork of `BlacklineDevs/palm6-server`. It has no deploy secrets, so its workflow cannot reach the box.
+- The live FiveM deploys run from `BlacklineDevs/palm6-server` `main`, last at `b33ddf6` on 2026-08-04.
+- The line numbers below refer to this fork's copy of the same files.
+
+**Rulings** (Judge's decisions under David's 22:14Z "you do it all"):
+- D1: FREEZE.
+- D2: ARCHIVE (one dated, hashed, read-only dump).
+- D3: KEEP all keys and secrets until an actual shutdown.
+
+Progress:
+- **Phase 0 done:** annotated tag `fivem-final-2026-12-21` on `BlacklineDevs/palm6-server@b33ddf6`. The same tag also sits on the fork at `9d596bb`; it is harmless.
+- **Phase 1 pushed for review:** branch `chore/freeze-fivem-deploy` at `b923f4e` (parent `b33ddf6`) on `BlacklineDevs/palm6-server`.
+  - It is one file: the deploy trigger becomes `workflow_dispatch` only.
+  - All 7 workflows there are dispatch-only at that head.
+  - The branch and tag pushes started 0 runs.
+  - GK merges after Judge's GO. Phase 2 must not merge before it.
+  - The fork's `b696472` freezes nothing live and stays unmerged.
+- **D2 blocked:** the only production DB credential on file is refused (ERROR 1045), so it is dead, or the DB moved with the panel. No dump was made. The current host and credentials are needed.
+
 ## 0. Why the order matters (read first)
 
 These facts were checked in the repo for this plan:
