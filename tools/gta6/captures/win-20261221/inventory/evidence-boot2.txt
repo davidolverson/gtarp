@@ -1,0 +1,53 @@
+# lab6 evidence market boot2 live 2026-12-21T20:59:18Z
+## PID 40580 mariadbd elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:33306 pid=40580
+## PID 1548 vimp-server elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:7788 pid=1548
+UDP 127.0.0.1:7788 pid=1548
+## PID 8048 node elevated=0 integrity=0x2000
+## netstat -ano (lab ports 7788, 33306)
+TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       1548
+TCP    127.0.0.1:33306        0.0.0.0:0              LISTENING       40580
+TCP    127.0.0.1:33306        127.0.0.1:60133        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:60136        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:60137        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:62577        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:62579        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:62580        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:63976        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:63984        ESTABLISHED     40580
+TCP    127.0.0.1:55630        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:55631        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:55632        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:60133        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:60137        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:60466        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:60467        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:60468        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:62577        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:62579        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:63976        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:63977        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:63978        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:63984        127.0.0.1:33306        ESTABLISHED     8048
+UDP    127.0.0.1:7788         *:*                                    1548
+## MariaDB (root option file, values only)
+version=10.11.20-MariaDB bind_address=127.0.0.1 port=33306 skip_networking=OFF
+account lab6@127.0.0.1
+GRANT USAGE ON *.* TO `lab6`@`127.0.0.1` IDENTIFIED BY PASSWORD 'REDACTED'
+GRANT ALL PRIVILEGES ON `lab6`.* TO `lab6`@`127.0.0.1`
+## readback as lab6: SELECT owner,item,qty FROM lab_items WHERE owner BETWEEN 3 AND 6 AND qty<>0 ORDER BY owner,item; SELECT citizenid,commodity,qty,total FROM palm6_market_trades ORDER BY id; SELECT commodity,ROUND(price,2) price FROM palm6_market_state ORDER BY commodity;
+owner	item	qty
+3	cash	860
+4	cash	1170
+5	cash	670
+6	cash	1176
+citizenid	commodity	qty	total
+lab3	raw_ore	10	860
+lab5	raw_ore	10	670
+lab6	refined_metal	3	1176
+lab4	raw_ore	1	57
+lab4	refined_metal	3	1113
+commodity	price
+raw_ore	55.89
+refined_metal	355.00

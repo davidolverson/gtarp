@@ -1,0 +1,5 @@
+121c121,122
+<                 if Bridge.RemoveItem(src, item, count) then
+---
+>                 Bridge.RemoveItem(src, item, count)
+>                 do

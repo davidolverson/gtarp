@@ -51,7 +51,8 @@ def pump():
             state['ready'] = True
             if a.auto_stop: stop('ready (auto-stop)')
 
-threading.Thread(target=pump, daemon=True).start()
+pumper = threading.Thread(target=pump, daemon=True)
+pumper.start()
 start, seen = time.time(), 0
 while p.poll() is None:
     lines = ctl.read_text().splitlines()
@@ -63,7 +64,9 @@ while p.poll() is None:
     seen = len(lines)
     if testing and not state['ready'] and time.time() - start > a.timeout: stop('timeout before P6_OPERATOR_READY')
     time.sleep(0.5)
-time.sleep(1)
+# The server has exited; read the rest of its output before judging it (stdout closes with the process).
+pumper.join(timeout=30)
+if pumper.is_alive(): fails.append('[wrapper] output reader still running 30 s after server exit')
 text = ''.join(out)
 log.write(f'[wrapper] server exited rc={p.returncode} ({state["why"] or "on its own"})\n')
 rc = 0

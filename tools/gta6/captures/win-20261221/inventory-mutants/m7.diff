@@ -1,0 +1,5 @@
+87d86
+<     lastSell[src] = t
+90a90,91
+>     Bridge.CountItem(src, 'raw_ore')
+>     lastSell[src] = t

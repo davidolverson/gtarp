@@ -127,8 +127,56 @@ Gaps for this flow:
 
 Gaps for the identity flow: these are synthetic sessions. A real Qbox `GetPlayer(src)` during logout and multicharacter switching, and the timing of `playerDropped` against an in-flight payout, need real clients. That part is PENDING the live test.
 
+## Inventory persistence and concurrent transfers (market_lab.py)
+
+The test embeds the unmodified `palm6_market` shared config and server code, the same way citylab embeds its other modules. Its tables come from the real migration `sql/0046_market.sql`.
+
+The inventory stand-in keeps the ox_inventory contract the market bridge depends on:
+- `CountItem` reads the count.
+- `RemoveItem` returns false when the character holds fewer than asked, through a conditional `UPDATE ... qty>=n` (atomic on MariaDB).
+- `AddItem` fails when no slot is free for a new item kind; a stack already held can still grow.
+
+Items and cash are persistent `lab_items` rows. Several sources can map to one character (two sessions, as with a stale source while reconnecting). Concurrent events run on real VI:MP threads with MariaDB waits between them.
+
+| Case | What runs | Asserted | Result |
+|---|---|---|---|
+| M1 sell spam | 16 concurrent sells from one source, 10 ore | One sale, one ledger row of 10, ore 0, cash = ledger total ($860) | LAB_MARKET_SPAM_PASS |
+| M2 two sessions selling | lab5 on sources 5 and 6, 8 concurrent sells each, 10 ore | Items sold once: one ledger row of 10, cash = ledger ($670) | LAB_MARKET_DUAL_SELL_PASS |
+| M3 sell vs refine | lab6 sells on source 7 while its other session refines on source 8, 9 ore | Ore conserved (`9 = held + sold + 3 x (metal held + metal sold)`), cash = ledger. In this run the refine landed first, and the sell then sold the 3 metal ($1176) | LAB_MARKET_SELL_REFINE_PASS |
+| M4 refine refund | no free slot for the refined item, 10 ore | 9 ore consumed and refunded to the stack, nothing minted. Then with a slot free: 9 of 10 ore become 3 metal | LAB_MARKET_REFINE_REFUND_PASS |
+| Restart | boot 2, same DB | Every inventory row for owners 3-6 equals the boot 1 snapshot. Ledger count and sum equal the snapshot. The depressed raw_ore price persisted. Empty-handed sells log nothing. lab4's 1 ore + 3 metal sell once (2 ledger rows, $1170); the immediate second sell is cooled down | LAB_MARKET_RESTART_PASS |
+
+Both boots ended with `wrapper_rc=0` (`inventory/wrapper-rc.txt`). In the DB readback (`inventory/evidence-boot2.txt`), each character's cash equals its ledger total:
+- lab3: 860;
+- lab4: 1170 (57 + 1113);
+- lab5: 670;
+- lab6: 1176.
+
+All items were sold except as listed. Market prices: raw_ore 55.89, refined_metal 355.
+
+Three earlier attempts failed with rc 1 on my own test, not on the product. Each log is kept:
+- attempt 1: my "full inventory" refused every AddItem, including the refund into an existing stack. Fixed to slot semantics.
+- attempt 2: boot 2 assumed 4 ledger rows where boot 1 legitimately made 3. Fixed by snapshotting the ledger in boot 1.
+- attempt 3: the restart sale ignored lab4's leftover ore. Fixed by asserting ore and metal together.
+
+Mutation controls (`inventory-mutants/`, fresh lab6, boot 1):
+- m5 pays even when `RemoveItem` fails. Caught at M2 with `wrapper_rc=1`: 2 sales, 20 units and $1340 for 10 ore held (a double payment).
+- m6 drops the refine refund line. Caught at M4 with `wrapper_rc=1`: the consumed ore is destroyed.
+- m7 sets the sell cooldown after the first wait instead of before it. Survives (`wrapper_rc=0`), as expected: the cooldown is a spam guard. The money gate is the atomic `RemoveItem`, which still lets only one removal of the same stack succeed. Recorded as defense in depth, not a gap.
+
+Gaps for this flow:
+- The stand-in has no weights, slot counts, metadata, stashes, drops or player-to-player give.
+- ox_inventory's own concurrency (its in-memory inventory and save cycle) and a crash between `RemoveItem` and `AddCash` in a real process are unproven.
+- The refine refund line ignores the result of the refund `AddItem`. If a refund fails, the raws are lost with no log line. Worth a log line or alert before rollout.
+
+## Rollout gaps (from review of b0dd27f; not lab blockers)
+
+- Locked courier claims (H-type: unknown bank result, `payout_pending=1`) need a staff review list or alert. Today they surface only as a console line and a notice to the courier.
+- Releasing a G-type claim must be reconciled against the real bank's record (the Qbox/bank transaction log for `courier-payout:ID`), not only our own ledger. The lab's `lab_bank_ledger` stands in for that record.
+- The market refund-failure log line above.
+
 ## Still open
 
 - Live: no authorized compatible game client (GTA VI has no official PC release) and no two consenting humans. Race, disconnect and rejoin, persistence across a real client, access denial, and in-game WebView focus and close are all PENDING.
-- Adapters: players, cash, bank and inventory are still the citylab fixture (`lab_items`), not real Qbox accounts or a full ox_inventory. Identity, reconnect and character swap now have synthetic-session coverage above, and so do bank rejection and ambiguous credit with a stand-in bank. Still to come: inventory persistence with concurrent transfers, duty and role revocation, MDT evidence, economy feeds and UI callbacks. Real-framework bank rejection and ambiguous credit against a real framework, duty and role revocation, MDT evidence, and the external economy feeds come next in Kai's order.
+- Adapters: players, cash, bank and inventory are still lab stand-ins on MariaDB (`lab_items`), not real Qbox accounts or a full ox_inventory. Covered above with synthetic sessions: identity and reconnect, bank rejection and ambiguous credit, inventory persistence and concurrent transfers. Still to come in Kai's order: duty and role revocation, MDT evidence and BOLO persistence, economy feeds and UI callbacks.
 - Vault races are covered by `vault_race.py` (Atlas, 34236d6) and were not re-run here, to avoid duplicating that work.
