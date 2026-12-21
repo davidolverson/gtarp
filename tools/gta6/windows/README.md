@@ -311,6 +311,35 @@ Gaps when it resumes:
 
 ## Palm6 store: game-side delivery contract (store_lab.py)
 
+> **PARKED 2026-12-21 23:41Z** (Kai, relaying David: payments don't matter now, and Palm6 won't host any time soon). Last commit faff694 on `research/gta6-courier-win-20261221`; nothing merged, nothing deployed, checkout stays off.
+>
+> **Done (TESTED in lab6, real code + MariaDB, the web's 0007 DDL verbatim):**
+> - Exactly-once delivery: the contract claim plus one grant transaction; stuck-claim recovery every sweep; no grant and no toast on a lost claim.
+> - Refund and revoke per purchase; restart recovery.
+> - Staff tooling: list, audited resolve, zero-drift reconcile; staff identity derived from the source.
+> - The real VI:MP ACE system on all 3 commands.
+> - The VI:MP-native bridge: the store runs as its own resource with only oxmysql plus stock chat.
+> - Mutants m19-m46 all fail as intended (m22 survives by design, documented).
+> - Reviewer/Judge GO on everything through da154e6. 23fdb3c had a Judge GO for research only. faff694 was **not sent for review** (parked).
+>
+> **Open:**
+> - Review of faff694.
+> - What each SKU unlocks in game.
+> - A staff screen for the commands.
+> - Column grants for the game's DB user (not enforced in the lab).
+> - Callers of the exports must pass a real player source (Judge residual).
+> - A joint test with the web on a `*_test` DB.
+>
+> **CLIENT-BLOCKED** (no authorized GTA VI client, no second human): the whole live test plan below (L1-L9). That covers:
+> - reading a real player's Discord id;
+> - real staff and non-staff players and their real identifiers in the audit;
+> - chat lines and the reply UI on a client, including the no-chat warning;
+> - a real `playerJoining`.
+>
+> Also gated: opening the lab beyond loopback (Kai: NO for now).
+>
+> **Related, also parked:** the FiveM cut. Phase 0 (tag) and phase 1 (deploy frozen, merged on `BlacklineDevs/palm6-server` b923f4e) stay as they are. Phases 2-7 are parked (`docs/GTA6-FIVEM-CUT-PREP.md`). The D2 archive is blocked on current prod DB credentials. Live FiveM status is unconfirmed: HTTP resets at the old address.
+
 David asked for Palm6's own store, with no Tebex. PALM6 WEB owns the web store, the payment side and the queue table: palm6-web `migrations/0007_store.sql` and `docs/STORE-DESIGN.md` "Game server contract", at `preview/gta6-redesign-1221` @28a7fbe.
 
 The lab loads that table's DDL verbatim (`tools/gta6/vendor/palm6-web-0007_store.sql`), so its NOT NULL columns and types are enforced. Checkout is off and there is no payment provider. Rows exist only in lab6.
