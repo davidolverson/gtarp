@@ -1,0 +1,47 @@
+# lab6 evidence market3 boot1 live 2026-12-21T21:19:29Z
+## PID 40580 mariadbd elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:33306 pid=40580
+## PID 36160 vimp-server elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:7788 pid=36160
+UDP 127.0.0.1:7788 pid=36160
+## PID 51208 node elevated=0 integrity=0x2000
+## netstat -ano (lab ports 7788, 33306)
+TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       36160
+TCP    127.0.0.1:33306        0.0.0.0:0              LISTENING       40580
+TCP    127.0.0.1:33306        127.0.0.1:55212        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:56148        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:56152        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:63146        ESTABLISHED     40580
+TCP    127.0.0.1:56148        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:56149        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:56152        127.0.0.1:33306        ESTABLISHED     51208
+TCP    127.0.0.1:63146        127.0.0.1:33306        ESTABLISHED     51208
+UDP    127.0.0.1:7788         *:*                                    36160
+## MariaDB (root option file, values only)
+version=10.11.20-MariaDB bind_address=127.0.0.1 port=33306 skip_networking=OFF
+account lab6@127.0.0.1
+GRANT USAGE ON *.* TO `lab6`@`127.0.0.1` IDENTIFIED BY PASSWORD 'REDACTED'
+GRANT ALL PRIVILEGES ON `lab6`.* TO `lab6`@`127.0.0.1`
+## readback as lab6: SELECT citizenid,commodity,qty,total FROM palm6_market_trades ORDER BY id; SELECT citizenid,item,qty,reason,resolved_by FROM palm6_market_refund_review ORDER BY id; SELECT commodity,ROUND(price,2) price FROM palm6_market_state ORDER BY commodity;
+citizenid	commodity	qty	total
+lab3	raw_ore	10	860
+lab5	raw_ore	10	670
+lab6	refined_metal	3	1176
+lab11	raw_fish	2000	48541
+lab12	raw_meat	2000	56680
+lab12	raw_meat	2000	56000
+lab15	animal_pelt	100	4709
+lab13	animal_pelt	100	4000
+lab17	cured_leather	5	1159
+lab16	cured_leather	5	1294
+lab18	cured_leather	1	216
+citizenid	item	qty	reason	resolved_by
+lab13	raw_ore	9	refine grant and refund failed	NULL
+lab15	raw_ore	9	refine grant and refund failed	NULL
+commodity	price
+animal_pelt	40.50
+cured_leather	210.71
+raw_fish	24.00
+raw_meat	28.80
+raw_ore	57.04
+refined_metal	376.00

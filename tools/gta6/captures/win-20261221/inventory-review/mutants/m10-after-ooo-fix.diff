@@ -1,0 +1,5 @@
+147c147,148
+<                     if State[item] == reserved then persist(item, reserved) end
+---
+>                     State[item] = { price = price, ts = now() }   -- old: unconditional
+>                     persist(item, State[item])

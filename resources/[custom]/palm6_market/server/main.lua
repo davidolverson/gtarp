@@ -54,13 +54,12 @@ end
 -- uptime; the DB write is best-effort (a failed write just means the price is
 -- re-read from the last good row on restart — favourable to players, never a
 -- SCRIPT ERROR if the table is absent).
-local function persist(item, price)
-    State[item] = { price = price, ts = now() }
+local function persist(item, st)
     local ok = pcall(function()
         MySQL.update.await(
             'INSERT INTO palm6_market_state (commodity, price, last_ts) VALUES (?, ?, ?) '
             .. 'ON DUPLICATE KEY UPDATE price = VALUES(price), last_ts = VALUES(last_ts)',
-            { item, price, State[item].ts })
+            { item, st.price, st.ts })
     end)
     if not ok then dbg('persist failed for ' .. tostring(item)) end
 end
@@ -142,7 +141,10 @@ RegisterNetEvent('palm6_market:sell', function()
                 -- consume BEFORE grant; only move the market on a real sale.
                 if Bridge.RemoveItem(src, item, count) then
                     Bridge.AddCash(src, total, 'market-sell')
-                    persist(item, price)                 -- new depressed price
+                    -- Write our walk only if it is still the newest. A sale that reserved after
+                    -- us priced from our level and walked deeper; if it already finished, its
+                    -- price is the market's and ours must not overwrite it (in memory or DB).
+                    if State[item] == reserved then persist(item, reserved) end
                     Stats.unitsSold = Stats.unitsSold + count
                     Stats.totalPaid = Stats.totalPaid + total
                     grandTotal      = grandTotal + total
@@ -150,7 +152,10 @@ RegisterNetEvent('palm6_market:sell', function()
                     soldLines[#soldLines + 1] = ('%dx %s -> $%d'):format(count, c.label, total)
                     logTrade(cid, item, count, total)
                 elseif State[item] == reserved then
-                    State[item] = before   -- nothing sold: release the walk if no one priced from it
+                    -- nothing sold: release the walk if no one priced from it, and store the
+                    -- restored level (a sale that finished meanwhile may have skipped its write)
+                    State[item] = before
+                    if before then persist(item, before) end
                 end
             end
         end

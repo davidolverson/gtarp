@@ -41,7 +41,7 @@ block = r"""
    local DDL={__DDL__}
    for _,s in ipairs(DDL) do q(s) end
    local sessions={[5]='lab5',[6]='lab5',[7]='lab6',[8]='lab6',[9]='lab4'}
-   local slots,cap,onRemove={},{},{}
+   local slots,cap,onRemove,delay={},{},{},{}
    local W={} for k,v in pairs(ExtraItems) do W[k]=v.weight or 0 end
    local where={}
    local saved={}
@@ -54,7 +54,9 @@ block = r"""
    local function weight(o) local t=0 for _,r in ipairs(q("SELECT item,qty FROM lab_items WHERE owner=? AND qty>0",{o})) do t=t+(W[r.item] or 0)*r.qty end return t end
    -- onRemove[o]: something lands in o's inventory right after a removal (a concurrent pickup)
    Bridge.RemoveItem=function(i,item,n)
-     local o=owner(i) local ok=change(o,item,-(n or 1))
+     local o=owner(i)
+     if delay[o] then Wait(delay[o]) end   -- a slow removal (delay[o] ms)
+     local ok=change(o,item,-(n or 1))
      if ok and onRemove[o] then local f=onRemove[o] onRemove[o]=nil f() end
      return ok
    end
@@ -77,7 +79,7 @@ block = r"""
    mod='market'
    hooks.market('market')
    local items={'raw_ore','raw_fish','raw_meat','animal_pelt','refined_metal','cured_leather','fillet','cured_meat','cash'}
-   for _,o in ipairs({3,4,5,6,11,12,13,15}) do for _,it in ipairs(items) do q("INSERT IGNORE INTO lab_items VALUES (?,?,0)",{o,it}) end end
+   for _,o in ipairs({3,4,5,6,11,12,13,15,16,17,18}) do for _,it in ipairs(items) do q("INSERT IGNORE INTO lab_items VALUES (?,?,0)",{o,it}) end end
    local EX,RF=Config.Exchange.coords,Config.RefineStation.coords
    local function trades(cid) local r=MySQL.single.await('SELECT COUNT(*) n,COALESCE(SUM(qty),0) q,COALESCE(SUM(total),0) t FROM palm6_market_trades WHERE citizenid=?',{cid})
      return tonumber(r.n),tonumber(r.q),tonumber(r.t) end
@@ -174,6 +176,29 @@ block = r"""
      assert(#all==2 and all[1].qty==100 and all[2].qty==100,'O3 two sales')
      e1,e2=pair(all[1],all[2],'animal_pelt',100,'O3')
      print(('LAB_MARKET_ALTS_PASS 2 characters x 100 pelt: $%d + $%d (sequential oracle $%d + $%d)'):format(all[1].total,all[2].total,e1,e2))
+     -- O4 out-of-order completion: A reserves first, B prices from A and walks deeper, B's removal
+     -- returns first. The market must keep B's (deeper) level, in memory and in the DB.
+     q("UPDATE lab_items SET qty=5 WHERE owner IN (16,17) AND item='cured_leather'")
+     q("UPDATE lab_items SET qty=1 WHERE owner=18 AND item='cured_leather'")
+     where[16]=EX where[17]=EX where[18]=EX
+     delay[16]=600
+     local doneA=false
+     startWorker(function() fire(16,'market:sell') doneA=true end)
+     Wait(150)
+     fire(17,'market:sell')
+     assert(not doneA,'O4 setup: B must finish before A')
+     for _=1,100 do if doneA then break end Wait(25) end
+     assert(doneA,'O4 A finished') delay[16]=nil
+     local lc=cfg('cured_leather') local tA,pA=walk(lc,lc.base,5) local tB,pB=walk(lc,pA,5)
+     local ra,rb=rows('lab16','cured_leather')[1],rows('lab17','cured_leather')[1]
+     assert(ra.total==tA and rb.total>=tB and rb.total<=tB+3,('O4 sales %d+%d vs %d+%d'):format(ra.total,rb.total,tA,tB))
+     local dbp=tonumber(scalar("SELECT price FROM palm6_market_state WHERE commodity='cured_leather'"))
+     assert(math.abs(dbp-pB)<0.5,   -- B priced from A's level plus <1 s of recovery
+       ('O4 stored price %.2f, want B level %.2f (A level %.2f)'):format(dbp,pB,pA))
+     fire(18,'market:sell')
+     local rp=rows('lab18','cured_leather')[1]
+     assert(rp and rp.total>=math.floor(pB) and rp.total<=math.floor(pB)+1,('O4 next sale $%s, want ~%d (A level %d)'):format(rp and rp.total,math.floor(pB),math.floor(pA)))
+     print(('LAB_MARKET_OUT_OF_ORDER_PASS B finished first: stored %.2f = B level (A level %.2f), next unit $%d'):format(dbp,pA,rp.total))
      -- R refund that cannot be delivered is recorded for staff, never silent
      q("UPDATE lab_items SET qty=9 WHERE owner=13 AND item='raw_ore'")
      where[13]=RF slots[13]=1

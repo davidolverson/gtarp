@@ -214,6 +214,24 @@ Mutants on the fixed code (`inventory-review/mutants/`, each `wrapper_rc=1`):
 | m8 | refund result unchecked, the pre-fix code | `R slot review row` |
 | m9 | price reservation removed | `O2 concurrent 56680+56680 vs sequential 56680+56000` |
 
+**Follow-up from review of 43a705c: out-of-order completion.** At 43a705c, `persist()` on a successful sale still set `State[item]` and the DB unconditionally. If sale B reserved after A (so it priced from A's level and walked deeper) but finished first, A's later persist put A's higher price back.
+
+Fix:
+- `persist(item, st)` now only writes the DB.
+- A successful sale writes its walk only if `State[item]` is still its own reservation.
+- The restore path (nothing sold) also writes the restored level to the DB, since a sale that finished meanwhile may have skipped its write.
+
+O4 test: lab16's removal is slowed to 600 ms. lab16 (A) reserves first, then lab17 (B) prices from A's level, walks deeper and finishes first.
+- Asserted: A's sale equals the sequential walk from base, B's equals the walk from A's level, the stored DB price is B's level, and a 1-unit sale by lab18 afterwards is priced at B's level.
+- Result: `LAB_MARKET_OUT_OF_ORDER_PASS B finished first: stored 216.00 = B level (A level 243.00), next unit $216`. The ledger shows lab17's row before lab16's.
+- Captures: `inventory-review/ooo-boot1.txt` and `ooo-boot2-restart.txt`, both `wrapper_rc=0`, with all 12 boot 1 markers and LAB_MARKET_RESTART_PASS.
+
+Mutants:
+- m10 restores the old unconditional persist. It fails: `O4 stored price 243.00, want B level 216.00 (A level 243.00)`, `wrapper_rc=1` (`inventory-review/mutants/m10.*`).
+- m9 (no reservation) still fails at O2.
+
+Known residue: when A finishes while a deeper B is still in flight, A skips its DB write. If the server dies before B writes, the restart reads the level from before A. The price is then higher than it should be by A's walk, favourable to players and within the documented best-effort persistence. The restore-path DB write has no dedicated test.
+
 **3. What is fixture and what is real here.**
 - Real: the palm6_market server code and config, the market and review migrations, MariaDB, oxmysql, the VI:MP server and its threads.
 - Fixture: the inventory and cash (`lab_items` rows changed by conditional UPDATEs), sessions (a `source -> citizenid` table), positions, and the slot and weight model.
