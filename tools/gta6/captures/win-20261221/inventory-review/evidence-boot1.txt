@@ -1,0 +1,62 @@
+# lab6 evidence market2 boot1 live 2026-12-21T21:11:18Z
+## PID 40580 mariadbd elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:33306 pid=40580
+## PID 49448 vimp-server elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:7788 pid=49448
+UDP 127.0.0.1:7788 pid=49448
+## PID 52448 node elevated=0 integrity=0x2000
+## netstat -ano (lab ports 7788, 33306)
+TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       49448
+TCP    127.0.0.1:33306        0.0.0.0:0              LISTENING       40580
+TCP    127.0.0.1:33306        127.0.0.1:49269        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:49270        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:49271        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:50061        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:50063        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:59708        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:63068        ESTABLISHED     40580
+TCP    127.0.0.1:49269        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:49271        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:50061        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:50062        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:50063        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:59708        127.0.0.1:33306        ESTABLISHED     52448
+TCP    127.0.0.1:63068        127.0.0.1:33306        ESTABLISHED     52448
+UDP    127.0.0.1:7788         *:*                                    49448
+## MariaDB (root option file, values only)
+version=10.11.20-MariaDB bind_address=127.0.0.1 port=33306 skip_networking=OFF
+account lab6@127.0.0.1
+GRANT USAGE ON *.* TO `lab6`@`127.0.0.1` IDENTIFIED BY PASSWORD 'REDACTED'
+GRANT ALL PRIVILEGES ON `lab6`.* TO `lab6`@`127.0.0.1`
+## readback as lab6: SELECT citizenid,commodity,qty,total FROM palm6_market_trades ORDER BY id; SELECT citizenid,item,qty,reason,resolved_by FROM palm6_market_refund_review ORDER BY id; SELECT commodity,ROUND(price,2) price FROM palm6_market_state ORDER BY commodity; SELECT owner,item,qty FROM lab_items WHERE owner>=3 AND qty<>0 ORDER BY owner,item;
+citizenid	commodity	qty	total
+lab3	raw_ore	10	860
+lab5	raw_ore	10	669
+lab6	refined_metal	3	1176
+lab11	raw_fish	2000	48541
+lab12	raw_meat	2000	56680
+lab12	raw_meat	2000	56000
+lab15	animal_pelt	100	4709
+lab13	animal_pelt	100	4000
+citizenid	item	qty	reason	resolved_by
+lab13	raw_ore	9	refine grant and refund failed	NULL
+lab15	raw_ore	9	refine grant and refund failed	NULL
+commodity	price
+animal_pelt	40.50
+raw_fish	24.00
+raw_meat	28.80
+raw_ore	57.00
+refined_metal	376.00
+owner	item	qty
+3	cash	860
+4	raw_ore	1
+4	refined_metal	3
+5	cash	669
+6	cash	1176
+11	cash	48541
+11	raw_fish	2000
+12	cash	112680
+13	cash	4000
+13	raw_fish	1
+15	cash	4709
+15	cured_leather	5

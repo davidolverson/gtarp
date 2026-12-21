@@ -108,6 +108,17 @@ CREATE TABLE IF NOT EXISTS `palm6_yard_bail` (
     created_at       BIGINT      NOT NULL DEFAULT 0,
     INDEX idx_palm6_yard_bail_cid (citizenid)
 )]] },
+    { name = '0048 palm6_market_refund_review', sql = [[
+CREATE TABLE IF NOT EXISTS `palm6_market_refund_review` (
+    id          INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    citizenid   VARCHAR(64)  NOT NULL,
+    item        VARCHAR(64)  NOT NULL,
+    qty         INT          NOT NULL,
+    reason      VARCHAR(128) NOT NULL,
+    ts          BIGINT       NOT NULL,
+    resolved_by VARCHAR(64)  NULL,
+    INDEX idx_palm6_market_refund_review_open (resolved_by)
+)]] },
 }
 
 CreateThread(function()

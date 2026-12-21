@@ -75,6 +75,21 @@ local function logTrade(cid, item, qty, total)
     if not ok then dbg('trade ledger insert failed for ' .. tostring(item)) end
 end
 
+-- A refund that cannot be delivered (no free slot, over weight) is never silent: it is printed and
+-- written as a staff review row (palm6_market_refund_review, sql/0048) for a re-grant.
+local function recordRefundFailure(cid, item, qty, reason)
+    print(('^1[palm6_market] refund not delivered: %dx %s for %s (%s); staff review row recorded^0')
+        :format(qty, item, tostring(cid), reason))
+    local ok = pcall(function()
+        MySQL.insert.await(
+            'INSERT INTO palm6_market_refund_review (citizenid, item, qty, reason, ts) VALUES (?, ?, ?, ?, ?)',
+            { cid, item, qty, reason, now() })
+    end)
+    if not ok then
+        print(('^1[palm6_market] refund review row NOT written: %dx %s for %s^0'):format(qty, item, tostring(cid)))
+    end
+end
+
 -- ---------------------------------------------------------------------------
 -- sell everything sellable, priced live, at the exchange counter
 -- ---------------------------------------------------------------------------
@@ -117,6 +132,13 @@ RegisterNetEvent('palm6_market:sell', function()
             end
 
             if total > 0 then
+                -- Take the price walk BEFORE anything below can yield (a bridge's RemoveItem,
+                -- AddCash or a DB write may). A concurrent sale of this commodity, from any
+                -- character or session, then prices from the depressed level instead of also
+                -- taking the undepressed walk.
+                local before   = State[item]
+                local reserved = { price = price, ts = now() }
+                State[item] = reserved
                 -- consume BEFORE grant; only move the market on a real sale.
                 if Bridge.RemoveItem(src, item, count) then
                     Bridge.AddCash(src, total, 'market-sell')
@@ -127,6 +149,8 @@ RegisterNetEvent('palm6_market:sell', function()
                     anySold         = true
                     soldLines[#soldLines + 1] = ('%dx %s -> $%d'):format(count, c.label, total)
                     logTrade(cid, item, count, total)
+                elseif State[item] == reserved then
+                    State[item] = before   -- nothing sold: release the walk if no one priced from it
                 end
             end
         end
@@ -186,8 +210,11 @@ RegisterNetEvent('palm6_market:refine', function()
                     lines[#lines + 1] = ('%dx %s -> %dx %s'):format(consume, r.raw, batches, r.refined)
                 else
                     -- REFUND ladder: grant failed (e.g. inventory full) — give
-                    -- the consumed raws back so nothing is destroyed.
-                    Bridge.AddItem(src, r.raw, consume)
+                    -- the consumed raws back so nothing is destroyed. If even that
+                    -- fails, record it for staff instead of losing it silently.
+                    if not Bridge.AddItem(src, r.raw, consume) then
+                        recordRefundFailure(cid, r.raw, consume, 'refine grant and refund failed')
+                    end
                 end
             end
         end

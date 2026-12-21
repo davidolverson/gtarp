@@ -159,21 +159,79 @@ Three earlier attempts failed with rc 1 on my own test, not on the product. Each
 - attempt 2: boot 2 assumed 4 ledger rows where boot 1 legitimately made 3. Fixed by snapshotting the ledger in boot 1.
 - attempt 3: the restart sale ignored lab4's leftover ore. Fixed by asserting ore and metal together.
 
-Mutation controls (`inventory-mutants/`, fresh lab6, boot 1):
+Mutation controls at 1e29a2c (`inventory-mutants/`, fresh lab6, boot 1):
 - m5 pays even when `RemoveItem` fails. Caught at M2 with `wrapper_rc=1`: 2 sales, 20 units and $1340 for 10 ore held (a double payment).
 - m6 drops the refine refund line. Caught at M4 with `wrapper_rc=1`: the consumed ore is destroyed.
-- m7 sets the sell cooldown after the first wait instead of before it. Survives (`wrapper_rc=0`), as expected: the cooldown is a spam guard. The money gate is the atomic `RemoveItem`, which still lets only one removal of the same stack succeed. Recorded as defense in depth, not a gap.
+- m7 sets the sell cooldown after the first wait. It survived (`wrapper_rc=0`) because no case held more than one capped sale. Review of 1e29a2c showed that this hid a price-walk exploit. Fixed below; m7 now fails.
+
+### Review fixes: over-cap price walk and failed refunds
+
+Review of 1e29a2c (#1747 7926484663, Atlas 7926507525) asked for three things.
+
+**1. Over-cap overlapping sales.** New cases, each compared with a sequential oracle: the exchange's documented walk, applied one sale after another.
+
+| Case | What runs | Asserted |
+|---|---|---|
+| O1 | 16 concurrent sells from one source holding 2 x `MaxUnitsPerSale` (4000 fish) | Exactly one capped sale (2000), 2000 fish left, cash = ledger |
+| O2 | Two sessions of lab12 each sell a capped stack (2 x 2000 meat) at once | First sale = the sequential walk from base. Second sale = the sequential walk from the depressed price (+3 tolerance for recovery between the two) |
+| O3 | Two different characters each sell 100 pelt at once | Same oracle as O2 |
+
+Before the fix, on the unmodified code (`inventory-review/prefix-boot1.txt`, `wrapper_rc=1`):
+`O2 concurrent 56680+56680 vs sequential 56680+56000`. Both sessions took the undepressed walk, overpaying $680. The window exists because `currentPrice` was read before `RemoveItem`/`AddCash`, and the depressed price was stored only after them.
+
+Real FiveM: upstream ox_inventory 770e5b1 `RemoveItem`/`AddItem`, and qbx_core 5e43f63 online `AddMoney`, contain no `Wait` or await. So on a real Qbox stack the loop likely does not yield there, and this window is closed by accident of the bridge. That is an inference from source reading, not a test. The lab stand-in yields (MySQL), and so could a VI:MP inventory.
+
+Fix (`palm6_market/server/main.lua`, smallest): store the walked-down price in `State[item]` before anything that can yield, keeping the previous value. If the removal fails and no other sale has priced from it since, restore the previous value. This covers sessions and different characters alike. The source-keyed cooldown is unchanged.
+
+Duplicate login: qbx_core 5e43f63 drops a second connection with the same license (`checkDuplicateLicense = true` by default, `config/server.lua:89`, `events.lua` playerJoining/playerConnecting). Palm6's qbx_core overrides do not change it, and `Login` refuses a source that is already logged in. So two simultaneous sessions of one character are blocked under Qbox. The lab tests them anyway, as stale-source and engine-port cover. Two characters (alts) selling at once are not blocked; O3 covers that case.
+
+**2. Failed refunds recorded durably.** Upstream `AddItem` fails only on `inventory_full` (no slot). Weight is a separate `CanCarryItem` call. The stand-in now models both slots and grams, plus a concurrent pickup right after a removal.
+
+The refine refund now checks `AddItem`'s result. On failure it prints a console line and inserts a `palm6_market_refund_review` row (citizen, item, qty, reason, ts, `resolved_by` NULL). The table comes from the new migration `sql/0048_market_refund_review.sql`, mirrored in `palm6_dbmigrate`.
+
+| Case | What happens | Asserted |
+|---|---|---|
+| R slot | lab13: 9 of 9 ore consumed. A pickup takes the freed slot, so neither the metal nor the ore finds a slot | One review row: raw_ore x9 |
+| R weight | lab15: 2700 g cap. 1750 g lands after the removal, so the metal (1500 g) and the ore refund (2700 g) are both over weight | One review row: raw_ore x9 |
+| M4 | The refund is delivered | No review row |
+
+After the fix (`inventory-review/fixed-boot1.txt`, `fixed-boot2-restart.txt`), all 11 boot 1 markers and LAB_MARKET_RESTART_PASS passed, both with `wrapper_rc=0`. The restart also asserts the 2 review rows persisted.
+
+DB readback (`inventory-review/evidence-boot2.txt`):
+- lab12 raw_meat sold as 56680 + 56000, matching the oracle 56680 + 56000. lab12 cash 112680.
+- Pelt sold as 4709 + 4000, matching the oracle.
+- lab11 sold 2000 fish for 48541 and still holds 2000.
+- Review rows: lab13 raw_ore 9 and lab15 raw_ore 9, both `resolved_by` NULL.
+- Cash equals the ledger total for every character.
+
+Mutants on the fixed code (`inventory-review/mutants/`, each `wrapper_rc=1`):
+
+| Mutant | Change | Caught at |
+|---|---|---|
+| m5 | pay without removal | `M2 sold once 2 20 1150` |
+| m6 | refund line deleted | `M4 refund` |
+| m7 | late cooldown | `O1 one capped sale, got 2` (now fails) |
+| m8 | refund result unchecked, the pre-fix code | `R slot review row` |
+| m9 | price reservation removed | `O2 concurrent 56680+56680 vs sequential 56680+56000` |
+
+**3. What is fixture and what is real here.**
+- Real: the palm6_market server code and config, the market and review migrations, MariaDB, oxmysql, the VI:MP server and its threads.
+- Fixture: the inventory and cash (`lab_items` rows changed by conditional UPDATEs), sessions (a `source -> citizenid` table), positions, and the slot and weight model.
+- The stand-in persists every change immediately and atomically. Real ox_inventory keeps inventories in memory and saves on an interval or at logout. Real Qbox money is saved with the player on its own cycle.
+- So the restart pass shows our tables and the stand-in's rows survive a clean restart. It is NOT crash safety. A crash between `RemoveItem` and the next save, or between `AddCash` and the next save, could lose or duplicate items or money on a real stack. That needs a real ox_inventory/Qbox kill test.
 
 Gaps for this flow:
-- The stand-in has no weights, slot counts, metadata, stashes, drops or player-to-player give.
-- ox_inventory's own concurrency (its in-memory inventory and save cycle) and a crash between `RemoveItem` and `AddCash` in a real process are unproven.
-- The refine refund line ignores the result of the refund `AddItem`. If a refund fails, the raws are lost with no log line. Worth a log line or alert before rollout.
+- No metadata, stashes, drops or player-to-player give.
+- No real ox_inventory or Qbox code ran, and its concurrency is untested.
+- Crash safety on a real stack is untested (see above).
+- Nothing yet lists, alerts on or resolves open `palm6_market_refund_review` rows for staff.
 
-## Rollout gaps (from review of b0dd27f; not lab blockers)
+## Rollout gaps (from review of b0dd27f and 1e29a2c; not lab blockers)
 
 - Locked courier claims (H-type: unknown bank result, `payout_pending=1`) need a staff review list or alert. Today they surface only as a console line and a notice to the courier.
 - Releasing a G-type claim must be reconciled against the real bank's record (the Qbox/bank transaction log for `courier-payout:ID`), not only our own ledger. The lab's `lab_bank_ledger` stands in for that record.
-- The market refund-failure log line above.
+- Open `palm6_market_refund_review` rows need the same staff list or alert.
+- A crash-safety test on a real ox_inventory/Qbox stack (kill the process between removal and save).
 
 ## Still open
 

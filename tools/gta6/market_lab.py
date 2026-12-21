@@ -28,8 +28,9 @@ import sys
 runpy.run_path(str(Path(__file__).with_name('city.py')), run_name='__main__')
 root = Path('resources/[custom]/palm6_market')
 market = (root / 'shared/config.lua').read_text() + '\n' + (root / 'server/main.lua').read_text()
-ddl = [s.strip() for s in re.sub(r'--[^\n]*', '', Path('sql/0046_market.sql').read_text()).split(';') if s.strip()]
-assert len(ddl) == 2, ddl
+ddl = [s.strip() for f in ('sql/0046_market.sql', 'sql/0048_market_refund_review.sql')
+       for s in re.sub(r'--[^\n]*', '', Path(f).read_text()).split(';') if s.strip()]
+assert len(ddl) == 3, ddl
 path = Path(sys.argv[1]) / 'server.lua'
 code = path.read_text()
 marker = " print('P6_OPERATOR_READY')\n"
@@ -40,7 +41,8 @@ block = r"""
    local DDL={__DDL__}
    for _,s in ipairs(DDL) do q(s) end
    local sessions={[5]='lab5',[6]='lab5',[7]='lab6',[8]='lab6',[9]='lab4'}
-   local full={}
+   local slots,cap,onRemove={},{},{}
+   local W={} for k,v in pairs(ExtraItems) do W[k]=v.weight or 0 end
    local where={}
    local saved={}
    for k,v in pairs(Bridge) do saved[k]=v end
@@ -48,9 +50,23 @@ block = r"""
    local function qty(o,item) return scalar('SELECT qty FROM lab_items WHERE owner=? AND item=?',{o,item}) or 0 end
    Bridge.GetCitizenId=function(i) return sessions[i] or ('lab'..i) end
    Bridge.CountItem=function(i,item) return qty(owner(i),item) end
-   Bridge.RemoveItem=function(i,item,n) return change(owner(i),item,-(n or 1)) end
-   -- full[o]: no free slot. Like ox_inventory, a new item kind needs a slot; a held stack still grows.
-   Bridge.AddItem=function(i,item,n) if full[owner(i)] and qty(owner(i),item)==0 then return false end return change(owner(i),item,n or 1) end
+   local function kinds(o) return tonumber(scalar("SELECT COUNT(*) FROM lab_items WHERE owner=? AND qty>0 AND item NOT IN ('cash','bank')",{o})) end
+   local function weight(o) local t=0 for _,r in ipairs(q("SELECT item,qty FROM lab_items WHERE owner=? AND qty>0",{o})) do t=t+(W[r.item] or 0)*r.qty end return t end
+   -- onRemove[o]: something lands in o's inventory right after a removal (a concurrent pickup)
+   Bridge.RemoveItem=function(i,item,n)
+     local o=owner(i) local ok=change(o,item,-(n or 1))
+     if ok and onRemove[o] then local f=onRemove[o] onRemove[o]=nil f() end
+     return ok
+   end
+   -- slots[o]: item kinds o can hold (a new kind needs a free slot; a held stack still grows, as in
+   -- ox_inventory AddItem). cap[o]: grams o can carry (ox_inventory checks weight in CanCarryItem,
+   -- not in AddItem; modelled here as an AddItem failure to exercise that path too).
+   Bridge.AddItem=function(i,item,n)
+     local o=owner(i) n=n or 1
+     if slots[o] and qty(o,item)==0 and kinds(o)>=slots[o] then return false end
+     if cap[o] and weight(o)+(W[item] or 0)*n>cap[o] then return false end
+     return change(o,item,n)
+   end
    Bridge.AddCash=function(i,n) return change(owner(i),'cash',n) end
    Bridge.HasItemDef=function(item) return ExtraItems[item]~=nil end
    Bridge.GetCoords=function(i) return where[i] end
@@ -61,7 +77,7 @@ block = r"""
    mod='market'
    hooks.market('market')
    local items={'raw_ore','raw_fish','raw_meat','animal_pelt','refined_metal','cured_leather','fillet','cured_meat','cash'}
-   for o=3,6 do for _,it in ipairs(items) do q("INSERT IGNORE INTO lab_items VALUES (?,?,0)",{o,it}) end end
+   for _,o in ipairs({3,4,5,6,11,12,13,15}) do for _,it in ipairs(items) do q("INSERT IGNORE INTO lab_items VALUES (?,?,0)",{o,it}) end end
    local EX,RF=Config.Exchange.coords,Config.RefineStation.coords
    local function trades(cid) local r=MySQL.single.await('SELECT COUNT(*) n,COALESCE(SUM(qty),0) q,COALESCE(SUM(total),0) t FROM palm6_market_trades WHERE citizenid=?',{cid})
      return tonumber(r.n),tonumber(r.q),tonumber(r.t) end
@@ -109,16 +125,75 @@ block = r"""
      print(('LAB_MARKET_SELL_REFINE_PASS ore %d sold %d refined %d metal held %d sold %d cash $%d'):format(ore,so,(metal+sm)*3,metal,sm,t))
      -- M4 refine into a full inventory, then one that fits
      q("UPDATE lab_items SET qty=10 WHERE owner=4 AND item='raw_ore'")
-     where[4]=RF where[9]=RF full[4]=true
+     where[4]=RF where[9]=RF slots[4]=1
      fire(4,'market:refine')
      assert(qty(4,'raw_ore')==10 and qty(4,'refined_metal')==0 and qty(4,'cash')==0,'M4 refund')
-     full[4]=nil
+     slots[4]=nil
      fire(9,'market:refine')
      assert(qty(4,'raw_ore')==1 and qty(4,'refined_metal')==3,'M4 refine')
      print('LAB_MARKET_REFINE_REFUND_PASS no free slot: 9 ore refunded, then 9 of 10 ore -> 3 metal')
+     local function reviews(cid) return tonumber(scalar('SELECT COUNT(*) FROM palm6_market_refund_review WHERE citizenid=?',{cid})) end
+     assert(reviews('lab4')==0,'a delivered refund needs no review')
+     -- Over-cap sales and the price walk. Oracle: the same walk the exchange documents, applied
+     -- sale after sale (sequential). Concurrent sales must not both take the undepressed walk.
+     local CAP=Config.MaxUnitsPerSale
+     local function cfg(item) for _,c in ipairs(Config.Commodities) do if c.item==item then return c end end end
+     local function walk(c,p,n) local fl,imp,t=c.base*c.floorPct,c.base*Config.ImpactPct,0
+       for _=1,n do t=t+math.floor(p) p=p-imp if p<fl then p=fl end end return t,p end
+     local function rows(cid,item) return q('SELECT qty,total FROM palm6_market_trades WHERE citizenid=? AND commodity=? ORDER BY id',{cid,item}) end
+     local function pair(ra,rb,item,n,label)
+       local c=cfg(item) local e1,p1=walk(c,c.base,n) local e2=walk(c,p1,n)
+       -- up to a few units of recovery (2.5%/min) between the two sales may round up by 1
+       assert(ra.total==e1 and rb.total>=e2 and rb.total<=e2+3,
+         ('%s concurrent %d+%d vs sequential %d+%d'):format(label,ra.total,rb.total,e1,e2))
+       return e1,e2
+     end
+     -- O1 one source spams sell holding two capped sales' worth
+     q("UPDATE lab_items SET qty=? WHERE owner=11 AND item='raw_fish'",{2*CAP})
+     where[11]=EX
+     jobs={} for k=1,16 do jobs[k]={11,'market:sell'} end
+     race(jobs)
+     local r=rows('lab11','raw_fish')
+     assert(#r==1 and r[1].qty==CAP and qty(11,'raw_fish')==CAP and qty(11,'cash')==r[1].total,'O1 one capped sale, got '..#r)
+     print(('LAB_MARKET_OVERCAP_SPAM_PASS 16 sells of %d fish (cap %d): 1 sale of %d for $%d'):format(2*CAP,CAP,CAP,r[1].total))
+     -- O2 two sessions of lab12 each sell a capped stack at once
+     sessions[14]='lab12'
+     q("UPDATE lab_items SET qty=? WHERE owner=12 AND item='raw_meat'",{2*CAP})
+     where[12]=EX where[14]=EX
+     race({{12,'market:sell'},{14,'market:sell'}})
+     r=rows('lab12','raw_meat')
+     assert(#r==2 and r[1].qty==CAP and r[2].qty==CAP and qty(12,'raw_meat')==0,'O2 two capped sales')
+     local e1,e2=pair(r[1],r[2],'raw_meat',CAP,'O2')
+     assert(qty(12,'cash')==r[1].total+r[2].total,'O2 cash = ledger')
+     print(('LAB_MARKET_OVERCAP_DUAL_PASS 2 sessions x %d meat: $%d + $%d (sequential oracle $%d + $%d)'):format(CAP,r[1].total,r[2].total,e1,e2))
+     -- O3 two characters sell the same commodity at once
+     q("UPDATE lab_items SET qty=100 WHERE owner IN (13,15) AND item='animal_pelt'")
+     where[13]=EX where[15]=EX
+     race({{13,'market:sell'},{15,'market:sell'}})
+     local all=q("SELECT citizenid,qty,total FROM palm6_market_trades WHERE commodity='animal_pelt' ORDER BY id")
+     assert(#all==2 and all[1].qty==100 and all[2].qty==100,'O3 two sales')
+     e1,e2=pair(all[1],all[2],'animal_pelt',100,'O3')
+     print(('LAB_MARKET_ALTS_PASS 2 characters x 100 pelt: $%d + $%d (sequential oracle $%d + $%d)'):format(all[1].total,all[2].total,e1,e2))
+     -- R refund that cannot be delivered is recorded for staff, never silent
+     q("UPDATE lab_items SET qty=9 WHERE owner=13 AND item='raw_ore'")
+     where[13]=RF slots[13]=1
+     onRemove[13]=function() change(13,'raw_fish',1) end   -- something takes the freed slot
+     fire(13,'market:refine')
+     assert(qty(13,'raw_ore')==0 and qty(13,'refined_metal')==0 and qty(13,'raw_fish')==1,'R slot state')
+     local rv=MySQL.single.await("SELECT item,qty FROM palm6_market_refund_review WHERE citizenid='lab13'")
+     assert(reviews('lab13')==1 and rv.item=='raw_ore' and rv.qty==9,'R slot review row')
+     print('LAB_MARKET_REFUND_SLOT_PASS grant and refund both found no slot: 9 ore recorded for staff review')
+     q("UPDATE lab_items SET qty=9 WHERE owner=15 AND item='raw_ore'")
+     where[15]=RF cap[15]=2700
+     onRemove[15]=function() change(15,'cured_leather',5) end   -- 1750 g lands after the removal
+     fire(15,'market:refine')
+     assert(qty(15,'raw_ore')==0 and qty(15,'refined_metal')==0 and qty(15,'cured_leather')==5,'R weight state')
+     rv=MySQL.single.await("SELECT item,qty FROM palm6_market_refund_review WHERE citizenid='lab15'")
+     assert(reviews('lab15')==1 and rv.item=='raw_ore' and rv.qty==9,'R weight review row')
+     print('LAB_MARKET_REFUND_WEIGHT_PASS grant and refund both over weight: 9 ore recorded for staff review')
      local ore_price=tonumber(scalar("SELECT price FROM palm6_market_state WHERE commodity='raw_ore'"))
      assert(ore_price and ore_price<95,'depressed price persisted')
-     q('CREATE TABLE lab_inv_snapshot AS SELECT owner,item,qty FROM lab_items WHERE owner BETWEEN 3 AND 6')
+     q('CREATE TABLE lab_inv_snapshot AS SELECT owner,item,qty FROM lab_items WHERE owner>=3')
      q('CREATE TABLE lab_trade_snapshot AS SELECT COUNT(*) n,SUM(total) t FROM palm6_market_trades')
      print('LAB_MARKET_PASS spam, dual-session sell, sell vs refine, refine refund; trades='..tonumber(scalar('SELECT COUNT(*) FROM palm6_market_trades')))
    else
@@ -129,6 +204,7 @@ block = r"""
      assert(before>0 and before==tonumber(scalar('SELECT n FROM lab_trade_snapshot')),'trade ledger persisted')
      assert(tonumber(scalar('SELECT SUM(total) FROM palm6_market_trades'))==tonumber(scalar('SELECT t FROM lab_trade_snapshot')),'trade totals persisted')
      assert(tonumber(scalar("SELECT price FROM palm6_market_state WHERE commodity='raw_ore'"))<95,'price persisted')
+     assert(tonumber(scalar('SELECT COUNT(*) FROM palm6_market_refund_review'))==2,'refund review rows persisted')
      where[3]=EX where[5]=EX
      fire(3,'market:sell') fire(5,'market:sell')
      assert(tonumber(scalar('SELECT COUNT(*) FROM palm6_market_trades'))==before,'empty sells logged nothing')

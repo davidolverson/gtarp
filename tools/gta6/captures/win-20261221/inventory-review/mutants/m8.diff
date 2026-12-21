@@ -1,0 +1,6 @@
+215,217c215
+<                     if not Bridge.AddItem(src, r.raw, consume) then
+<                         recordRefundFailure(cid, r.raw, consume, 'refine grant and refund failed')
+<                     end
+---
+>                     Bridge.AddItem(src, r.raw, consume)
