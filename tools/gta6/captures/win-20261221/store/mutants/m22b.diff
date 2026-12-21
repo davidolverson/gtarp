@@ -1,0 +1,8 @@
+73c73
+<             ('SELECT * FROM palm6_store_deliveries WHERE platform = ? AND %s ORDER BY id'):format(whereSql),
+---
+>             ('SELECT * FROM palm6_store_deliveries WHERE ? IS NOT NULL AND %s ORDER BY id'):format(whereSql),
+100c100
+<     if not move(row.id, "platform = ? AND status = 'pending' AND refund_requested = 0", { Config.Platform },
+---
+>     if not move(row.id, "? IS NOT NULL AND status = 'pending' AND refund_requested = 0", { Config.Platform },

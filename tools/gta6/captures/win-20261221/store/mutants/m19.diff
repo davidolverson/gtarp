@@ -1,0 +1,4 @@
+100c100
+<     if not move(row.id, "platform = ? AND status = 'pending' AND refund_requested = 0", { Config.Platform },
+---
+>     if not move(row.id, "platform = ? AND status = 'pending'", { Config.Platform },

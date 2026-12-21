@@ -309,6 +309,62 @@ Gaps when it resumes:
 - `palm6_robbery` exists for ATMs only. The marina chase and other modes are open design.
 - Staff list/alert for payout_failed and payout_unknown, as for the courier and market reviews.
 
+## Palm6 store: game-side delivery contract (store_lab.py)
+
+David asked for Palm6's own store, with no Tebex. PALM6 WEB owns the web store, the payment side and the queue table: palm6-web `migrations/0007_store.sql` and `docs/STORE-DESIGN.md` "Game server contract", at `preview/gta6-redesign-1221` @28a7fbe.
+
+The lab loads that table's DDL verbatim (`tools/gta6/vendor/palm6-web-0007_store.sql`), so its NOT NULL columns and types are enforced. Checkout is off and there is no payment provider. Rows exist only in lab6.
+
+`palm6_store` (new resource) and `sql/0050_store_entitlements.sql` (new, game-owned):
+- **Account-level unlocks.** Each delivered purchase becomes an entitlement row keyed by `purchase_id` (UNIQUE). An account has a SKU while any of its entitlements for that SKU is not revoked. Game features ask `exports.palm6_store:HasEntitlement(src, sku)`.
+- **Delivery.** The claim is the contract's query (`platform='vimp' AND status='pending' AND refund_requested=0`, new token, attempts+1). Then one transaction inserts the entitlement (only while the claim holds) and marks the row delivered. Both writes land or neither does, so a purchase can never be granted twice.
+- **Refund.** One transaction sets `revoked` (it was granted) or `cancelled` (it was not) and revokes only this purchase's entitlement. Other purchases of the same SKU keep the unlock (contract rule 6). A `failed` or `review` row with a refund becomes `cancelled` only when no entitlement ever existed; otherwise it is left for staff.
+- **Restart.** A row left in `delivering` with no entitlement goes back to `pending` (provably ungranted). One with an entitlement goes to `review`, never re-granted.
+- **Columns written** on the web's table: status, attempts, claim_token, delivered_to, last_error, delivered_at, revoked_at, updated_at only. That matches the web's column grants. The grants themselves were verified by PALM6 WEB; this lab connects as the lab6 owner and does not enforce them.
+- **Scope.** v1 SKUs only (founder-supporter, business-starter-pack, vehicle-cosmetic-pass). No cash, currency, random or Rockstar items. Bundles are expanded by the web. qty ≠ 1, an unknown SKU or a non-Discord account become `failed` with a fixed, staff-safe error.
+- **FiveM guard.** Every entry point is inert unless the server sets `set palm6_store_platform vimp`. The read filter and the claim both require `platform='vimp'`. The 0050 table is deliberately NOT in `palm6_dbmigrate`, which targets the FiveM production DB. `custom.cfg` does not ensure `palm6_store`.
+- **Lock conflicts.** Concurrent sweeps can hit InnoDB deadlocks. The victim statement rolls back whole: a lost claim, retried next sweep. One run logged 6 (`store/attempt1-deadlocks-boot1.txt`, outcome correct); the final run logged 0. Login and poll share an in-process lock, so one server does not contend with itself.
+
+| Case | Result | Label |
+|---|---|---|
+| S1 delivery to an offline account; unlock visible online on that account only; replayed sweep no-op | `LAB_STORE_DELIVER_PASS` | TESTED |
+| S2 webhook replay (same purchase_id twice) | `LAB_STORE_REPLAY_PASS`: 1 row, 1 entitlement | TESTED |
+| S3 8 concurrent sweeps x 10 rows | `LAB_STORE_CONCURRENT_PASS`: 10 entitlements, every row attempts=1 | TESTED |
+| S4 qty 2, unknown SKU, license account; refund of a failed row | `LAB_STORE_REJECT_PASS`: failed with fixed errors, nothing granted; then cancelled | TESTED |
+| S5 platform `fivem` row | `LAB_STORE_PLATFORM_PASS`: never read (attempts 0) | TESTED |
+| S6 refund before delivery | `LAB_STORE_REFUND_BEFORE_PASS`: cancelled, never entitled | TESTED |
+| S7 refund lands between the sweep's read and its claim | `LAB_STORE_REFUND_RACE_PASS`: claim refused, then cancelled | TESTED (the timing is forced by a Notify hook) |
+| S8 refund right after delivery | `LAB_STORE_REFUND_AFTER_PASS`: revoked next sweep, unlock gone, repeat no-op | TESTED |
+| S9 two purchases of one SKU, refund one, then both | `LAB_STORE_SHARED_SKU_PASS` | TESTED |
+| S10 dispute won: new purchase_id | `LAB_STORE_REDELIVER_PASS`: delivered; the old row stays revoked | TESTED |
+| Restart | `LAB_STORE_RESTART_PASS`: ungranted interrupted row requeued and delivered once (attempts 2); granted one sent to review (not re-granted); settled rows and entitlements unchanged | TESTED (the interrupted states are staged in the DB as a crash leaves them) |
+| Reconciliation | `LAB_STORE_RECONCILE_PASS`: delivered ↔ active entitlement 1:1, no orphan entitlements, no cancelled row ever granted | TESTED |
+| Reading a real player's Discord id on VI:MP | the 0.3.6 server binary lists a `discord:` identifier kind and `GetPlayerIdentifierByType`; never read from a client | CLIENT-BLOCKED |
+| Web column grants enforced against the game user | verified by PALM6 WEB on MariaDB 10.11; not in this lab | SIMULATED here |
+
+Both boots `wrapper_rc=0` (`store/`). DB readback is in `store/evidence-boot2.txt`.
+
+Mutants (`store/mutants/`):
+
+| Mutant | Change | Result |
+|---|---|---|
+| m19 | claim without `refund_requested=0` | FAIL rc 1 at `S7 claim refused after refund` |
+| m20 | no requeue on restart | FAIL rc 1 at `restart: crashed delivery requeued` |
+| m21 | revoke every entitlement of the account+SKU | FAIL rc 1 at `S9 keeps the SKU while another purchase covers it` |
+| m22 | read filter without platform | survives (rc 0): the claim also requires `platform='vimp'` (defense in depth) |
+| m22b | read filter and claim both without platform | FAIL rc 1 at `S5 fivem row untouched` |
+| m23 | no qty check | FAIL rc 1 at `S4 ... delivered` |
+| m24 | restart requeues every interrupted row, granted or not | FAIL rc 1 at `restart: granted interrupted delivery -> review, not re-granted` |
+| control | `palm6_store_platform` convar unset | inert, nothing delivered, rc 1 at `S1` |
+
+The first m21 attempt survived because the mutation was inert (the join already restricts to the purchase). It was redone on the join; both logs are kept.
+
+Gaps:
+- No staff screen for `review` or `failed` rows (the web doc lists this too).
+- Game features do not consume entitlements yet. What each SKU unlocks in game is not designed.
+- Discord-id availability on VI:MP is unproven (above).
+- Column grants are not enforced in this lab.
+
 ## Rollout gaps (from review of b0dd27f and 1e29a2c; not lab blockers)
 
 - Locked courier claims (H-type: unknown bank result, `payout_pending=1`) need a staff review list or alert. Today they surface only as a console line and a notice to the courier.

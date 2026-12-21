@@ -1,0 +1,4 @@
+223c223
+<             "UPDATE palm6_store_deliveries d SET d.status = 'pending', d.claim_token = NULL, d.last_error = 'interrupted; requeued', d.updated_at = UTC_TIMESTAMP() WHERE d.platform = ? AND d.status = 'delivering' AND NOT EXISTS (SELECT 1 FROM palm6_store_entitlements e WHERE e.purchase_id = d.purchase_id)",
+---
+>             "UPDATE palm6_store_deliveries d SET d.status = 'pending', d.claim_token = NULL, d.last_error = 'interrupted; requeued', d.updated_at = UTC_TIMESTAMP() WHERE d.platform = ? AND d.status = 'never'",

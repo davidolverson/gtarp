@@ -1,0 +1,81 @@
+# lab6 evidence store4 boot1 live 2026-12-21T22:15:09Z
+## PID 40580 mariadbd elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:33306 pid=40580
+## PID 52752 vimp-server elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:7788 pid=52752
+UDP 127.0.0.1:7788 pid=52752
+## PID 43028 node elevated=0 integrity=0x2000
+## netstat -ano (lab ports 7788, 33306)
+TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       52752
+TCP    127.0.0.1:33306        0.0.0.0:0              LISTENING       40580
+TCP    127.0.0.1:33306        127.0.0.1:58493        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:58502        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:58503        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:58504        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:58505        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:58507        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:58508        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:58510        ESTABLISHED     40580
+TCP    127.0.0.1:58488        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:58493        127.0.0.1:33306        ESTABLISHED     43028
+TCP    127.0.0.1:58502        127.0.0.1:33306        ESTABLISHED     43028
+TCP    127.0.0.1:58503        127.0.0.1:33306        ESTABLISHED     43028
+TCP    127.0.0.1:58504        127.0.0.1:33306        ESTABLISHED     43028
+TCP    127.0.0.1:58505        127.0.0.1:33306        ESTABLISHED     43028
+TCP    127.0.0.1:58507        127.0.0.1:33306        ESTABLISHED     43028
+TCP    127.0.0.1:58508        127.0.0.1:33306        ESTABLISHED     43028
+TCP    127.0.0.1:58510        127.0.0.1:33306        ESTABLISHED     43028
+TCP    127.0.0.1:63675        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:63677        127.0.0.1:33306        TIME_WAIT       0
+UDP    127.0.0.1:7788         *:*                                    52752
+## MariaDB (root option file, values only)
+version=10.11.20-MariaDB bind_address=127.0.0.1 port=33306 skip_networking=OFF
+account lab6@127.0.0.1
+GRANT USAGE ON *.* TO `lab6`@`127.0.0.1` IDENTIFIED BY PASSWORD 'REDACTED'
+GRANT ALL PRIVILEGES ON `lab6`.* TO `lab6`@`127.0.0.1`
+## readback as lab6: SELECT purchase_id,order_id,platform,sku,status,refund_requested,attempts,last_error,delivered_to,delivered_at IS NOT NULL AS delivered,revoked_at IS NOT NULL AS revoked FROM palm6_store_deliveries ORDER BY id; SELECT purchase_id,account_id,sku,revoked_at IS NULL AS active FROM palm6_store_entitlements ORDER BY id;
+purchase_id	order_id	platform	sku	status	refund_requested	attempts	last_error	delivered_to	delivered	revoked
+o1:founder-supporter	o1	vimp	founder-supporter	delivered	0	1	NULL	discord:100000000000000061	1	0
+o2:business-starter-pack	o2	vimp	business-starter-pack	delivered	0	1	NULL	discord:100000000000000062	1	0
+o3-1:vehicle-cosmetic-pass	o3-1	vimp	vehicle-cosmetic-pass	delivered	0	1	NULL	discord:100000000000000063	1	0
+o3-2:vehicle-cosmetic-pass	o3-2	vimp	vehicle-cosmetic-pass	delivered	0	1	NULL	discord:100000000000000063	1	0
+o3-3:vehicle-cosmetic-pass	o3-3	vimp	vehicle-cosmetic-pass	delivered	0	1	NULL	discord:100000000000000063	1	0
+o3-4:vehicle-cosmetic-pass	o3-4	vimp	vehicle-cosmetic-pass	delivered	0	1	NULL	discord:100000000000000063	1	0
+o3-5:vehicle-cosmetic-pass	o3-5	vimp	vehicle-cosmetic-pass	delivered	0	1	NULL	discord:100000000000000063	1	0
+o3-6:vehicle-cosmetic-pass	o3-6	vimp	vehicle-cosmetic-pass	delivered	0	1	NULL	discord:100000000000000063	1	0
+o3-7:vehicle-cosmetic-pass	o3-7	vimp	vehicle-cosmetic-pass	delivered	0	1	NULL	discord:100000000000000063	1	0
+o3-8:vehicle-cosmetic-pass	o3-8	vimp	vehicle-cosmetic-pass	delivered	0	1	NULL	discord:100000000000000063	1	0
+o3-9:vehicle-cosmetic-pass	o3-9	vimp	vehicle-cosmetic-pass	delivered	0	1	NULL	discord:100000000000000063	1	0
+o3-10:vehicle-cosmetic-pass	o3-10	vimp	vehicle-cosmetic-pass	delivered	0	1	NULL	discord:100000000000000063	1	0
+o4:founder-supporter	o4	vimp	founder-supporter	failed	0	1	qty must be 1 in v1	NULL	0	0
+o4:gold-coins	o4	vimp	gold-coins	cancelled	1	1	unknown sku	NULL	0	0
+o4b:founder-supporter	o4b	vimp	founder-supporter	failed	0	1	unsupported account type	NULL	0	0
+o5:founder-supporter	o5	fivem	founder-supporter	pending	0	0	NULL	NULL	0	0
+o6:vehicle-cosmetic-pass	o6	vimp	vehicle-cosmetic-pass	cancelled	1	0	NULL	NULL	0	0
+o7a:founder-supporter	o7a	vimp	founder-supporter	delivered	0	1	NULL	discord:100000000000000063	1	0
+o7b:business-starter-pack	o7b	vimp	business-starter-pack	cancelled	1	0	NULL	NULL	0	0
+o8:business-starter-pack	o8	vimp	business-starter-pack	revoked	1	1	NULL	discord:100000000000000061	1	1
+o9a:vehicle-cosmetic-pass	o9a	vimp	vehicle-cosmetic-pass	revoked	1	1	NULL	discord:100000000000000061	1	1
+o9b:vehicle-cosmetic-pass	o9b	vimp	vehicle-cosmetic-pass	revoked	1	1	NULL	discord:100000000000000061	1	1
+o10:business-starter-pack	o10	vimp	business-starter-pack	delivered	0	1	NULL	discord:100000000000000061	1	0
+o11:founder-supporter	o11	vimp	founder-supporter	delivering	0	1	NULL	NULL	0	0
+o12:founder-supporter	o12	vimp	founder-supporter	delivering	0	1	NULL	NULL	0	0
+purchase_id	account_id	sku	active
+o1:founder-supporter	100000000000000061	founder-supporter	1
+o2:business-starter-pack	100000000000000062	business-starter-pack	1
+o3-1:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	1
+o3-2:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	1
+o3-3:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	1
+o3-4:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	1
+o3-5:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	1
+o3-6:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	1
+o3-7:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	1
+o3-8:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	1
+o3-9:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	1
+o3-10:vehicle-cosmetic-pass	100000000000000063	vehicle-cosmetic-pass	1
+o7a:founder-supporter	100000000000000063	founder-supporter	1
+o8:business-starter-pack	100000000000000061	business-starter-pack	0
+o9a:vehicle-cosmetic-pass	100000000000000061	vehicle-cosmetic-pass	0
+o9b:vehicle-cosmetic-pass	100000000000000061	vehicle-cosmetic-pass	0
+o10:business-starter-pack	100000000000000061	business-starter-pack	1
+o12:founder-supporter	100000000000000063	founder-supporter	1

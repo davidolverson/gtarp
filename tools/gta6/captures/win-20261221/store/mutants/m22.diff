@@ -1,0 +1,4 @@
+73c73
+<             ('SELECT * FROM palm6_store_deliveries WHERE platform = ? AND %s ORDER BY id'):format(whereSql),
+---
+>             ('SELECT * FROM palm6_store_deliveries WHERE ? IS NOT NULL AND %s ORDER BY id'):format(whereSql),

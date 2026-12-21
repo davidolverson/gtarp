@@ -1,0 +1,77 @@
+[22:00:07] VI:MP server "lab6 private" v0.3.6 on 127.0.0.1:7788 (protocol 2, 20 Hz, range 300 m, max 32)
+[22:00:07] pvp: rule on (vimp_pvp); hits capped at 250 damage, 20/s, 1000 m; /passive, /pvp, /pvp status
+[22:00:07] clients: VI:MP 0.3.6 or newer (vimp_min_client_version; off lets in any)
+[22:00:07] server log: on: this console also goes to server\server-logs\2026-12-21_22-00-07.log (UTC name; 0 MB there of 500, vimp_server_log_total_mb)
+[22:00:07] integrity: players' games report their program files; only VI:MP's own in mods, nothing unsigned from outside the game's folder (0 allowed, 0 blocked by server.cfg)
+[22:00:07] resources: made a new key in <LAB>\store1\server\resources.key; keep this file (back it up, copy it when you move the server) and keep it private: a new key makes every player download the resources again
+[22:00:07] resource oxmysql: 1 server script(s), 5 client file(s)
+[22:00:07] resource citylab: 2 server script(s), 4 client file(s)
+[22:00:07] database: server\vimp.db (SQLite; server KVP, VimpDbQuery and the oxmysql resource)
+[22:00:08] started oxmysql
+[22:00:08] [js] Node.js v24.14.0 runs the resources' server JavaScript (vimp_js)
+[22:00:08] started citylab
+[22:00:08] 2 resource(s), 5 convar(s); client files: 311.4 KB
+[22:00:08] features: none (chat, playerlist, playernames, playerblips: on while a resource of that name runs)
+[22:00:08] masterlist: off (set sv_master 1 in server.cfg to be listed)
+[22:00:08] loop: up to 64 datagram(s) a pass (vimp_recv_batch), waiting no longer than until the next tick
+[22:00:08] world: on: 12:00, the weather is am_sunny
+[22:00:08] [oxmysql] [10.11.20-MariaDB] Database server connection established!
+[22:00:09] [citylab] LABUI {"title":"gangs","tag":"gangs","action":"show","single":false,"rows":["Gang management","Create a gang Found your own crew"],"accent":"#D6A950"}
+[22:00:10] [citylab] LABUI {"title":"gangs","tag":"gangs","action":"show","single":false,"rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $0","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"accent":"#D6A950"}
+[22:00:10] [citylab] LABUI {"title":"gangs","tag":"gangs","action":"show","single":false,"rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $700","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"accent":"#D6A950"}
+[22:00:11] [citylab] LAB_GANG_PASS
+[22:00:11] [citylab] [palm6_courier] loaded 1 open postings
+[22:00:11] [citylab] [palm6_courier] loaded 0 open postings
+[22:00:12] [citylab] LABUI {"title":"gangs","tag":"gangs","action":"show","single":false,"rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $500","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"accent":"#D6A950"}
+[22:00:12] [citylab] [palm6_economy] scoreboard online — /economy aggregates the crime economy for staff
+[22:00:12] [citylab] LABUI {"title":"Palm6 crime economy","tag":"economy","action":"show","single":false,"rows":["laundering:  offline","seizure:     offline","numbers:     offline","protection:  offline","loanshark:   offline","smuggling:   offline","drugs:       offline","gangs:       1 gang(s), 1 member(s), $500 in vaults, top rep 0","market:      offline","-- dirty minted ~$0 | removed (laundered+forfeited) ~$0 | net in play ~$0","   (net excludes recipe bank-robbery minting + black-market spend)"],"accent":"#D6A950"}
+[22:00:12] [citylab] LAB_ECONOMY_PASS
+[22:00:12] [citylab] [palm6_mdt] desk online — 0 active BOLO(s), 0 active warrant(s), 0 report(s), 0 booking(s), 0 call(s)/24h; contract built-in defaults, case system offline, call log ON
+[22:00:13] [citylab] LABUI {"title":"mdt","tag":"mdt","action":"show","single":false,"rows":["#1 [60m left] Harbor vehicle notice — Tester 2","/boloclear [#] to resolve"],"accent":"#D6A950"}
+[22:00:13] [citylab] LABUI {"title":"inventory","tag":"inventory","action":"show","single":false,"rows":["MDT Tablet","Weight: 700 g","Quantity: 1"],"accent":"#D6A950"}
+[22:00:13] [citylab] LAB_MDT_INVENTORY_PASS
+[22:00:13] [citylab] [palm6_store] delivery queue online (platform vimp); 0 interrupted delivery(ies) requeued
+[22:00:14] [citylab] LAB_STORE_DELIVER_PASS offline account delivered once (attempts 1), unlock visible online on that account only, replay no-op
+[22:00:14] [citylab] LAB_STORE_REPLAY_PASS same purchase_id inserted twice: 1 row, 1 entitlement
+[22:00:15] [citylab] [palm6_store] db error: citylab was unable to execute a query!
+Query: UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'pending' AND refund_requested = 0
+["delivering","1797890415-1488762499-26",6]
+Deadlock found when trying to get lock; try restarting transaction
+[22:00:15] [citylab] [palm6_store] db error: citylab was unable to execute a query!
+Query: UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'pending' AND refund_requested = 0
+["delivering","1797890415-1126160348-31",8]
+Deadlock found when trying to get lock; try restarting transaction
+[22:00:15] [citylab] [palm6_store] db error: citylab was unable to execute a query!
+Query: UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'pending' AND refund_requested = 0
+["delivering","1797890415-1923242332-32",8]
+Deadlock found when trying to get lock; try restarting transaction
+[22:00:16] [citylab] [palm6_store] db error: citylab was unable to execute a query!
+Query: UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'pending' AND refund_requested = 0
+["delivering","1797890416-1122671737-58",11]
+Deadlock found when trying to get lock; try restarting transaction
+[22:00:16] [citylab] [palm6_store] db error: citylab was unable to execute a query!
+Query: UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'pending' AND refund_requested = 0
+["delivering","1797890416-201530943-59",11]
+Deadlock found when trying to get lock; try restarting transaction
+[22:00:16] [citylab] [palm6_store] db error: citylab was unable to execute a query!
+Query: UPDATE palm6_store_deliveries SET status = ?, claim_token = ?, attempts = attempts + 1, updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'pending' AND refund_requested = 0
+["delivering","1797890416-1884079037-61",11]
+Deadlock found when trying to get lock; try restarting transaction
+[22:00:16] [citylab] LAB_STORE_CONCURRENT_PASS 8 concurrent sweeps x 10 rows: 10 entitlements, every row claimed once
+[22:00:16] [citylab] [palm6_store] purchase o4:founder-supporter failed: qty must be 1 in v1
+[22:00:17] [citylab] [palm6_store] purchase o4:gold-coins failed: unknown sku
+[22:00:17] [citylab] [palm6_store] purchase o4b:founder-supporter failed: unsupported account type
+[22:00:17] [citylab] LAB_STORE_REJECT_PASS qty 2 / unknown sku / license account -> failed (staff-safe errors), nothing granted; refunded failed row -> cancelled
+[22:00:18] [citylab] LAB_STORE_PLATFORM_PASS fivem row never read (pending, 0 attempts)
+[22:00:18] 0 player(s) [], 0 entities | in 0 pkt/s | out 0 pkt/s, 0.0 KB/s | loop: longest pass 96.5 ms, tick up to 89.9 ms late, up to 0 datagram(s) a pass
+[22:00:18] [citylab] LAB_STORE_REFUND_BEFORE_PASS refunded before delivery: cancelled, never entitled
+[22:00:19] [citylab] LAB_STORE_REFUND_RACE_PASS refund landed between read and claim: claim refused, then cancelled, never entitled
+[22:00:20] [citylab] LAB_STORE_REFUND_AFTER_PASS refund right after delivery: revoked on the next sweep, unlock gone, repeat sweep no-op
+[22:00:21] [citylab] LAB_STORE_SHARED_SKU_PASS 2 purchases of one SKU: refund 1 keeps the unlock, refund both removes it
+[22:00:22] [citylab] LAB_STORE_REDELIVER_PASS dispute won: new purchase_id delivered, old row still revoked
+[22:00:22] [citylab] LAB_STORE_PASS rows 25, entitlements 18; 1 crashed delivery + 1 interrupted revoke left for restart
+[22:00:22] [citylab] P6_OPERATOR_READY
+[wrapper] stopping: STOP requested
+[wrapper] sent console line: STOP
+[wrapper] server exited rc=3221225786 (STOP requested)
+[wrapper] VERDICT PASS rc=0 missing=[] failures=0

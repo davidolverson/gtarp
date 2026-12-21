@@ -1,0 +1,42 @@
+[22:16:09] VI:MP server "lab6 private" v0.3.6 on 127.0.0.1:7788 (protocol 2, 20 Hz, range 300 m, max 32)
+[22:16:09] pvp: rule on (vimp_pvp); hits capped at 250 damage, 20/s, 1000 m; /passive, /pvp, /pvp status
+[22:16:09] clients: VI:MP 0.3.6 or newer (vimp_min_client_version; off lets in any)
+[22:16:09] server log: on: this console also goes to server\server-logs\2026-12-21_22-16-09.log (UTC name; 0 MB there of 500, vimp_server_log_total_mb)
+[22:16:09] integrity: players' games report their program files; only VI:MP's own in mods, nothing unsigned from outside the game's folder (0 allowed, 0 blocked by server.cfg)
+[22:16:09] resources: made a new key in <LAB>\sk-noconvar\server\resources.key; keep this file (back it up, copy it when you move the server) and keep it private: a new key makes every player download the resources again
+[22:16:09] resource oxmysql: 1 server script(s), 5 client file(s)
+[22:16:09] resource citylab: 2 server script(s), 4 client file(s)
+[22:16:09] database: server\vimp.db (SQLite; server KVP, VimpDbQuery and the oxmysql resource)
+[22:16:10] started oxmysql
+[22:16:10] [js] Node.js v24.14.0 runs the resources' server JavaScript (vimp_js)
+[22:16:10] started citylab
+[22:16:10] 2 resource(s), 5 convar(s); client files: 311.4 KB
+[22:16:10] features: none (chat, playerlist, playernames, playerblips: on while a resource of that name runs)
+[22:16:10] masterlist: off (set sv_master 1 in server.cfg to be listed)
+[22:16:10] loop: up to 64 datagram(s) a pass (vimp_recv_batch), waiting no longer than until the next tick
+[22:16:10] world: on: 12:00, the weather is am_sunny
+[22:16:10] [oxmysql] [10.11.20-MariaDB] Database server connection established!
+[22:16:12] [citylab] LABUI {"accent":"#D6A950","title":"gangs","rows":["Gang management","Create a gang Found your own crew"],"tag":"gangs","action":"show","single":false}
+[22:16:12] [citylab] LABUI {"accent":"#D6A950","title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $0","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"tag":"gangs","action":"show","single":false}
+[22:16:13] [citylab] LABUI {"accent":"#D6A950","title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $700","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"tag":"gangs","action":"show","single":false}
+[22:16:13] [citylab] LAB_GANG_PASS
+[22:16:13] [citylab] [palm6_courier] loaded 1 open postings
+[22:16:14] [citylab] [palm6_courier] loaded 0 open postings
+[22:16:14] [citylab] LABUI {"accent":"#D6A950","title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $500","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"tag":"gangs","action":"show","single":false}
+[22:16:14] [citylab] [palm6_economy] scoreboard online — /economy aggregates the crime economy for staff
+[22:16:14] [citylab] LABUI {"accent":"#D6A950","title":"Palm6 crime economy","rows":["laundering:  offline","seizure:     offline","numbers:     offline","protection:  offline","loanshark:   offline","smuggling:   offline","drugs:       offline","gangs:       1 gang(s), 1 member(s), $500 in vaults, top rep 0","market:      offline","-- dirty minted ~$0 | removed (laundered+forfeited) ~$0 | net in play ~$0","   (net excludes recipe bank-robbery minting + black-market spend)"],"tag":"economy","action":"show","single":false}
+[22:16:14] [citylab] LAB_ECONOMY_PASS
+[22:16:15] [citylab] [palm6_mdt] desk online — 0 active BOLO(s), 0 active warrant(s), 0 report(s), 0 booking(s), 0 call(s)/24h; contract built-in defaults, case system offline, call log ON
+[22:16:15] [citylab] LABUI {"accent":"#D6A950","title":"mdt","rows":["#1 [60m left] Harbor vehicle notice — Tester 2","/boloclear [#] to resolve"],"tag":"mdt","action":"show","single":false}
+[22:16:15] [citylab] LABUI {"accent":"#D6A950","title":"inventory","rows":["MDT Tablet","Weight: 700 g","Quantity: 1"],"tag":"inventory","action":"show","single":false}
+[22:16:15] [citylab] LAB_MDT_INVENTORY_PASS
+[22:16:15] [citylab] [palm6_store] inert: convar palm6_store_platform is not "vimp"
+[22:16:15] [citylab] error: citylab/server.lua:3217: S1 delivered offline
+[wrapper] stopping: failure line
+stack traceback:
+	[C]: in function 'assert'
+	citylab/server.lua:3217: in function <citylab/server.lua:12>
+[wrapper] server exited rc=3221225786 (failure line)
+[wrapper] failure: [22:16:15] [citylab] error: citylab/server.lua:3217: S1 delivered offline
+[wrapper] VERDICT FAIL rc=1 missing=['LAB_STORE_DELIVER_PASS', 'LAB_STORE_REPLAY_PASS', 'LAB_STORE_CONCURRENT_PASS', 'LAB_STORE_REJECT_PASS', 'LAB_STORE_PLATFORM_PASS', 'LAB_STORE_REFUND_BEFORE_PASS', 'LAB_STORE_REFUND_RACE_PASS', 'LAB_STORE_REFUND_AFTER_PASS', 'LAB_STORE_SHARED_SKU_PASS', 'LAB_STORE_REDELIVER_PASS', 'LAB_STORE_PASS', 'P6_OPERATOR_READY'] failures=1
+wrapper_rc=1

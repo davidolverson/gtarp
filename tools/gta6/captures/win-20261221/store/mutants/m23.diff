@@ -1,0 +1,2 @@
+88d87
+<     if tonumber(row.qty) ~= 1 then return 'qty must be 1 in v1' end
