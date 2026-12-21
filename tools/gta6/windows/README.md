@@ -415,6 +415,56 @@ Gaps:
 - No staff screen for `review` or `failed` rows yet; the commands and exports are the backend for one.
 - Judge residual (GO on da154e6): any server resource can call `Resolve(0, ...)` and be audited as `console`. Exports trust the calling resource; callers must pass the real player source.
 - Before live: the CLIENT-BLOCKED test with a real non-staff player and a real staff player, and real identifiers in the audit.
+
+### Live test plan: real players, real identifiers, staff reply UI (CLIENT-BLOCKED, not run)
+
+This is the test the Judge requires before live. It cannot run yet: there is no authorized GTA VI PC client and no second human. Everything below is a plan, and nothing in it has been executed.
+
+**People and roles**
+
+| Role | Who | Needs |
+|---|---|---|
+| N, non-staff player | human 1 | an authorized GTA VI PC client, the VI:MP client, their own Discord account linked |
+| S, staff player | human 2, on a separate PC | the same |
+| Operator | a seat at the lab server console | lab6 access, the capture tools |
+
+**Prerequisites. All must be true before step 1; none are done:**
+1. **The store must run as its own resource on VI:MP.** Today the store is tested by embedding its code in the lab resource. The real `palm6_store` manifest depends on `ox_lib` and `qbx_core`, which the VI:MP lab server does not have. Its bridge also hooks `QBCore:Server:OnPlayerLoaded` and notifies through `ox_lib:notify`.
+   - Needed: a VI:MP bridge whose dependencies are only `oxmysql`. It hooks VI:MP's own player-joined event and uses VI:MP's notify/chat output.
+   - It gets its own lab test first, like the rest of the store.
+2. **Network: the lab server only listens on loopback (`127.0.0.1:7788`).** Two humans on separate PCs cannot reach it.
+   - Opening it, for example on the private tailnet address with a server password and `sv_master 0`, changes the brief's "loopback-bound" rule. That needs Kai's or the Judge's explicit go.
+   - It must never be publicly listed.
+3. **Grants.** The operator adds, only in the lab server's private cfg (not committed):
+   - `add_principal identifier.discord:<S> group.lab6staff`
+   - `add_ace group.lab6staff palm6.store.staff allow`
+
+   N gets nothing. Real Discord IDs never go into git, the board or messages; use tails (..1234) there.
+4. **Database.** Use a fresh `lab6`, or `lab6_test` if the web takes part: the web only allows sandbox payments on a DB ending in `_test`.
+   - Load the web's 0007 deliveries DDL and `sql/0050`.
+   - Stage three rows on S's and N's accounts: one `review` row that was never granted (to cancel), one `review` row that was granted (to confirm), and one `pending` row for N (delivery).
+5. **Identity probe.** A lab-only resource prints, on player join, each identifier kind that player has and the last 4 characters of each value. It is never committed with real values.
+6. **Recording.** The VI:MP server and client build numbers, and the gtarp commit, are noted before starting.
+
+**Steps and pass/fail checks**
+
+| # | Step | PASS when | FAIL means |
+|---|---|---|---|
+| L1 | N, then S, join. Read the identity probe line for each | Both have a `discord:` identifier whose tail matches the Discord account they used | VI:MP does not expose Discord IDs. Stop all store tests; the web's account-link fallback (contract rule 10) is needed |
+| L2 | N runs `/storereview`, `/storerecon`, then `/storeresolve <review row> cancel test` (chat or console, whichever VI:MP offers; record which) | N sees "Staff only." each time (3 times); no list or drift text reaches N; DB: row unchanged, `palm6_store_audit` count unchanged | the staff gate leaks, or the refusal is invisible to the player |
+| L3 | S runs `/storereview` | S sees one line per row: purchase id, sku, status, refund/granted/active counts; nothing cut off or garbled; the server log shows no error | the reply UI is unusable, or the boolean/format class of bug is back |
+| L4 | S runs `/storerecon` | S sees `drift 0 (...)` and the five kind lines | |
+| L5 | S runs `/storeresolve <never-granted row> cancel live test` | S sees `OK <id>: review -> cancelled`; DB: row `cancelled`, exactly 1 audit row with `staff` = `discord:<S>` whose tail matches L1's probe, `note` = `live test`, `at` in UTC | the identity is not derived from the real player, or the audit is wrong |
+| L6 | S runs `/storeresolve <granted row> confirm` | `OK ... review -> delivered`; 1 more audit row for S | |
+| L7 | The operator removes S's grant at the console (`remove_principal identifier.discord:<S> group.lab6staff`); S retries `/storereview` | S now sees "Staff only." | an ACE change needs a restart (record it; not a fail if documented) |
+| L8 | The operator runs a sweep with N online and N's `pending` row present | N sees "Unlocked: <label>" once; DB: delivered, 1 entitlement; `delivered_to` = `discord:<N>` | the delivery toast is missing, duplicated or sent to the wrong player |
+| L9 | The operator runs `storerecon` at the server console | it prints drift 0 to the console, and the audit identity for console actions is `console` | |
+
+**Captured, redacted:** per step, a screenshot or short clip from N's and S's clients, so the UI is visible. Also the server log for the session, SQL readback after L5, L6 and L8 (deliveries, entitlements, audit), the probe output (tails only), build numbers and the gtarp sha, and a results table with PASS/FAIL per check. Discord IDs appear as tails in everything committed.
+
+**Abort:** stop and report if anything appears on the public server list, if a FiveM resource or the live box is touched, or if any real-money path is reachable. The lab has no payment provider.
+
+**Clean-up:** remove S's grant and the probe resource, drop the lab DB, and close the opened endpoint back to loopback.
 - Game features do not consume entitlements yet. What each SKU unlocks in game is not designed.
 - Discord-id availability on VI:MP is unproven (above).
 - Column grants are not enforced in this lab.
