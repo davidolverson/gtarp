@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const RESOURCE_NAME = "palm6_ui";
+  const RESOURCE_NAME = typeof GetParentResourceName === "function" ? GetParentResourceName() : "palm6_ui";
   const CLOSE_ANIMATION_MS = 180;
 
   const overlay = document.getElementById("overlay");
