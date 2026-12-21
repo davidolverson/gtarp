@@ -1,0 +1,11 @@
+CREATE TABLE lab_items(owner INT,item VARCHAR(60),qty INT UNSIGNED,PRIMARY KEY(owner,item));
+INSERT INTO lab_items VALUES(1,'cash',1000),(1,'bank',60000),(1,'mdt_tablet',1),(2,'mdt_tablet',1);
+CREATE TABLE palm6_gangs(id INT AUTO_INCREMENT PRIMARY KEY,name VARCHAR(64) UNIQUE,tag VARCHAR(8) UNIQUE,leader_cid VARCHAR(30),vault_balance INT DEFAULT 0,rep INT DEFAULT 0);
+CREATE TABLE palm6_gang_members(citizenid VARCHAR(30) PRIMARY KEY,gang_id INT,rank INT,name VARCHAR(64),joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE palm6_gang_vault_log(gang_id INT,citizenid VARCHAR(30),action VARCHAR(20),amount INT,balance_after INT);
+CREATE TABLE palm6_mdt_bolos(id INT PRIMARY KEY AUTO_INCREMENT,citizenid VARCHAR(30),officer_name VARCHAR(64),body TEXT,resolved_by VARCHAR(30),expires_at DATETIME,resolved_at DATETIME);
+CREATE TABLE palm6_mdt_warrants(id INT,status VARCHAR(20),resolved_at DATETIME,expires_at DATETIME);
+CREATE TABLE palm6_mdt_reports(id INT);
+CREATE TABLE palm6_mdt_bookings(id INT);
+CREATE TABLE palm6_mdt_calls(id INT,created_at DATETIME);
+CREATE TABLE courier_postings(id INT PRIMARY KEY AUTO_INCREMENT, poster_citizenid VARCHAR(30), courier_citizenid VARCHAR(30),bounty INT,pickup_x FLOAT,pickup_y FLOAT,pickup_z FLOAT,dropoff_x FLOAT,dropoff_y FLOAT,dropoff_z FLOAT,label TEXT,status VARCHAR(20),created_at DATETIME,accepted_at DATETIME,completed_at DATETIME);
