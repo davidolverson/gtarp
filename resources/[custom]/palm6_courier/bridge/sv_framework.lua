@@ -45,11 +45,11 @@ function Bridge.ChargeBank(src, amount, reason)
 end
 
 -- Credit `amount` to an online source's bank. Returns true if applied.
-function Bridge.CreditBank(src, amount, reason)
+function Bridge.CreditBank(src, amount, reason, expectedCid)
     local p = getPlayer(src)
     if not p or not p.Functions then return false end
-    p.Functions.AddMoney('bank', amount, reason)
-    return true
+    if expectedCid and p.PlayerData.citizenid ~= expectedCid then return false end
+    return p.Functions.AddMoney('bank', amount, reason)
 end
 
 -- Credit `amount` to a character's bank by citizenid. If the character is
