@@ -41,7 +41,7 @@ block = r"""
    local DDL={__DDL__}
    for _,s in ipairs(DDL) do q(s) end
    local sessions={[5]='lab5',[6]='lab5',[7]='lab6',[8]='lab6',[9]='lab4'}
-   local slots,cap,onRemove,delay={},{},{},{}
+   local slots,cap,onRemove,delay,preRemove={},{},{},{},{}
    local W={} for k,v in pairs(ExtraItems) do W[k]=v.weight or 0 end
    local where={}
    local saved={}
@@ -56,6 +56,7 @@ block = r"""
    Bridge.RemoveItem=function(i,item,n)
      local o=owner(i)
      if delay[o] then Wait(delay[o]) end   -- a slow removal (delay[o] ms)
+     if preRemove[o] then local f=preRemove[o] preRemove[o]=nil f() end   -- the stack changes first
      local ok=change(o,item,-(n or 1))
      if ok and onRemove[o] then local f=onRemove[o] onRemove[o]=nil f() end
      return ok
@@ -79,7 +80,7 @@ block = r"""
    mod='market'
    hooks.market('market')
    local items={'raw_ore','raw_fish','raw_meat','animal_pelt','refined_metal','cured_leather','fillet','cured_meat','cash'}
-   for _,o in ipairs({3,4,5,6,11,12,13,15,16,17,18}) do for _,it in ipairs(items) do q("INSERT IGNORE INTO lab_items VALUES (?,?,0)",{o,it}) end end
+   for _,o in ipairs({3,4,5,6,11,12,13,15,16,17,18,19,20,21}) do for _,it in ipairs(items) do q("INSERT IGNORE INTO lab_items VALUES (?,?,0)",{o,it}) end end
    local EX,RF=Config.Exchange.coords,Config.RefineStation.coords
    local function trades(cid) local r=MySQL.single.await('SELECT COUNT(*) n,COALESCE(SUM(qty),0) q,COALESCE(SUM(total),0) t FROM palm6_market_trades WHERE citizenid=?',{cid})
      return tonumber(r.n),tonumber(r.q),tonumber(r.t) end
@@ -199,6 +200,26 @@ block = r"""
      local rp=rows('lab18','cured_leather')[1]
      assert(rp and rp.total>=math.floor(pB) and rp.total<=math.floor(pB)+1,('O4 next sale $%s, want ~%d (A level %d)'):format(rp and rp.total,math.floor(pB),math.floor(pA)))
      print(('LAB_MARKET_OUT_OF_ORDER_PASS B finished first: stored %.2f = B level (A level %.2f), next unit $%d'):format(dbp,pA,rp.total))
+     -- O5 restore path: A reserves, B prices from A and reserves deeper, A finishes (and skips its
+     -- write because B's reservation is newer), then B sells nothing (its stack was taken by another
+     -- session) and restores A's level. Only B's restore write puts A's level in the DB.
+     q("UPDATE lab_items SET qty=5 WHERE owner IN (19,20) AND item='fillet'")
+     where[19]=EX where[20]=EX
+     delay[19]=300 delay[20]=900
+     preRemove[20]=function() q("UPDATE lab_items SET qty=0 WHERE owner=20 AND item='fillet'") end
+     local fa,fb=false,false
+     startWorker(function() fire(19,'market:sell') fa=true end)
+     Wait(100)
+     startWorker(function() fire(20,'market:sell') fb=true end)
+     for _=1,200 do if fa and fb then break end Wait(25) end
+     assert(fa and fb,'O5 both finished') delay[19]=nil delay[20]=nil
+     local fc=cfg('fillet') local tA5,pA5=walk(fc,fc.base,5)
+     local r5=rows('lab19','fillet')
+     assert(#r5==1 and r5[1].total==tA5 and #rows('lab20','fillet')==0,'O5 A sold, B sold nothing')
+     local dbf=tonumber(scalar("SELECT price FROM palm6_market_state WHERE commodity='fillet'"))
+     assert(dbf and math.abs(dbf-pA5)<0.5,('O5 stored price %s, want restored A level %.2f'):format(tostring(dbf),pA5))
+     q('CREATE TABLE lab_fillet_snapshot AS SELECT price FROM palm6_market_state WHERE commodity=?',{'fillet'})
+     print(('LAB_MARKET_RESTORE_WRITE_PASS B sold nothing and restored A level: stored %.2f (base %d)'):format(dbf,fc.base))
      -- R refund that cannot be delivered is recorded for staff, never silent
      q("UPDATE lab_items SET qty=9 WHERE owner=13 AND item='raw_ore'")
      where[13]=RF slots[13]=1
@@ -239,6 +260,16 @@ block = r"""
      local n,qn,t=trades('lab4')
      -- lab4 holds 1 raw_ore + 3 refined_metal from M4: one sell takes both (2 ledger rows), the second is cooled down
      assert(n==2 and qn==4 and qty(4,'raw_ore')==0 and qty(4,'refined_metal')==0 and qty(4,'cash')==cash+t and t>0,'sale after restart')
+     -- O5 after restart: the restored level is what the market reads back
+     local fsnap=tonumber(scalar('SELECT price FROM lab_fillet_snapshot'))
+     assert(math.abs(tonumber(scalar("SELECT price FROM palm6_market_state WHERE commodity='fillet'"))-fsnap)<0.001,'O5 restored level persisted')
+     q("UPDATE lab_items SET qty=1 WHERE owner=21 AND item='fillet'")
+     where[21]=EX fire(21,'market:sell')
+     local fr=q("SELECT total FROM palm6_market_trades WHERE citizenid='lab21' AND commodity='fillet'")
+     -- recovery is 2.5% of base a minute; a restart takes well under 2 minutes
+     assert(#fr==1 and fr[1].total>=math.floor(fsnap) and fr[1].total<=math.floor(fsnap)+9,
+       ('O5 first sale after restart $%s, want restored level ~%d (base 170)'):format(fr[1] and fr[1].total,math.floor(fsnap)))
+     print(('LAB_MARKET_RESTORE_RESTART_PASS stored %.2f read back after restart, first unit $%d'):format(fsnap,fr[1].total))
      print('LAB_MARKET_RESTART_PASS inventory = snapshot, price + ledger persisted, 1 ore + 3 metal sold once for $'..t)
    end
    end

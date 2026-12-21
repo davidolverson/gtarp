@@ -230,7 +230,15 @@ Mutants:
 - m10 restores the old unconditional persist. It fails: `O4 stored price 243.00, want B level 216.00 (A level 243.00)`, `wrapper_rc=1` (`inventory-review/mutants/m10.*`).
 - m9 (no reservation) still fails at O2.
 
-Known residue: when A finishes while a deeper B is still in flight, A skips its DB write. If the server dies before B writes, the restart reads the level from before A. The price is then higher than it should be by A's walk, favourable to players and within the documented best-effort persistence. The restore-path DB write has no dedicated test.
+Known residue: when A finishes while a deeper B is still in flight, A skips its DB write. If the server dies before B writes, the restart reads the level from before A. The price is then higher than it should be by A's walk, favourable to players and within the documented best-effort persistence.
+
+**Restore-path DB write (O5, review of c3c7cf9).**
+- Setup: lab19 (A) reserves first, with a 300 ms removal. lab20 (B) prices from A's level and reserves deeper, with a 900 ms removal; its stack is emptied just before that removal, so B's `RemoveItem` returns false. A's removal returns first, and A skips its write because B's reservation is newer. B then restores A's level.
+- Boot 1: A's sale equals the walk from base; B logs no trade; DB `palm6_market_state.price` for fillet = A's level. `LAB_MARKET_RESTORE_WRITE_PASS B sold nothing and restored A level: stored 153.00 (base 170)`.
+- Boot 2: the stored level is unchanged, and the first 1-unit sale after restart (lab21) is priced from it. `LAB_MARKET_RESTORE_RESTART_PASS stored 153.00 read back after restart, first unit $154`.
+- Both boots `wrapper_rc=0` (`inventory-review/o5-*`), with all 13 boot 1 markers and LAB_MARKET_RESTART_PASS.
+- m11 drops `persist(item, before)` and fails: `O5 stored price nil, want restored A level 153.00`, `wrapper_rc=1`. Nothing else ever wrote fillet's level. The first m11 attempt ran unmutated because the mutation script got a POSIX path and never applied, so it passed. That run is discarded; `mutants/m11.diff` shows the applied change.
+- One test bug, logged: my first O5 restart check sold fillet before the "empty sells logged nothing" count, so that count failed with `empty sells logged nothing`, rc 1. Its log was overwritten when I reran in the same run dir; only the console line survives in this note. Fixed by running the O5 restart checks after the ledger checks.
 
 **3. What is fixture and what is real here.**
 - Real: the palm6_market server code and config, the market and review migrations, MariaDB, oxmysql, the VI:MP server and its threads.
