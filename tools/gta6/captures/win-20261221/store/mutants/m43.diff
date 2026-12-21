@@ -1,0 +1,9 @@
+diff -ru <REPO>/resources/[custom]/palm6_store/fxmanifest.lua <REPO-lab6>/mut12-m43/resources/[custom]/palm6_store/fxmanifest.lua
+--- <REPO>/resources/[custom]/palm6_store/fxmanifest.lua	2026-12-21 17:30:13.450121000 -0600
++++ <REPO-lab6>/mut12-m43/resources/[custom]/palm6_store/fxmanifest.lua	2026-12-21 17:38:08.068660200 -0600
+@@ -20,4 +20,5 @@
+ -- players see no lines, and the console says so once.
+ dependencies {
+     'oxmysql',
++    'qbx_core',
+ }

@@ -1,0 +1,60 @@
+[23:38:17] VI:MP server "lab6 private" v0.3.6 on 127.0.0.1:7788 (protocol 2, 20 Hz, range 300 m, max 32)
+[23:38:17] pvp: rule on (vimp_pvp); hits capped at 250 damage, 20/s, 1000 m; /passive, /pvp, /pvp status
+[23:38:17] clients: VI:MP 0.3.6 or newer (vimp_min_client_version; off lets in any)
+[23:38:17] server log: on: this console also goes to server\server-logs\2026-12-21_23-38-17.log (UTC name; 0 MB there of 500, vimp_server_log_total_mb)
+[23:38:17] integrity: players' games report their program files; only VI:MP's own in mods, nothing unsigned from outside the game's folder (0 allowed, 0 blocked by server.cfg)
+[23:38:17] resources: made a new key in <LAB>\res3\server\resources.key; keep this file (back it up, copy it when you move the server) and keep it private: a new key makes every player download the resources again
+[23:38:17] resource oxmysql: 1 server script(s), 5 client file(s)
+[23:38:17] resource citylab: 2 server script(s), 4 client file(s)
+[23:38:17] resource chat: 1 server script(s), 0 client file(s)
+[23:38:17] database: server\vimp.db (SQLite; server KVP, VimpDbQuery and the oxmysql resource)
+[23:38:19] started oxmysql
+[23:38:19] [js] Node.js v24.14.0 runs the resources' server JavaScript (vimp_js)
+[23:38:20] started citylab
+[23:38:21] started chat
+[23:38:21] 3 resource(s), 6 convar(s); client files: 311.4 KB
+[23:38:21] features: chat (chat, playerlist, playernames, playerblips: on while a resource of that name runs)
+[23:38:21] masterlist: off (set sv_master 1 in server.cfg to be listed)
+[23:38:21] loop: up to 64 datagram(s) a pass (vimp_recv_batch), waiting no longer than until the next tick
+[23:38:21] world: on: 12:00, the weather is am_sunny
+[23:38:21] [oxmysql] [10.11.20-MariaDB] Database server connection established!
+[23:38:22] [citylab] LABUI {"action":"show","tag":"gangs","title":"gangs","rows":["Gang management","Create a gang Found your own crew"],"single":false,"accent":"#D6A950"}
+[23:38:23] [citylab] LABUI {"action":"show","tag":"gangs","title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $0","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"single":false,"accent":"#D6A950"}
+[23:38:23] [citylab] LABUI {"action":"show","tag":"gangs","title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $700","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"single":false,"accent":"#D6A950"}
+[23:38:24] [oxmysql] [10.11.20-MariaDB] citylab took 250.5866ms to execute a query!
+SELECT id, name, tag, leader_cid, vault_balance, rep FROM palm6_gangs WHERE id = ? [1]
+[23:38:25] [citylab] LAB_GANG_PASS
+[23:38:25] [citylab] [palm6_courier] loaded 1 open postings
+[23:38:25] [citylab] [palm6_courier] loaded 0 open postings
+[23:38:25] [citylab] LABUI {"action":"show","tag":"gangs","title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $500","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"single":false,"accent":"#D6A950"}
+[23:38:25] [citylab] [palm6_economy] scoreboard online — /economy aggregates the crime economy for staff
+[23:38:26] [citylab] LABUI {"action":"show","tag":"economy","title":"Palm6 crime economy","rows":["laundering:  offline","seizure:     offline","numbers:     offline","protection:  offline","loanshark:   offline","smuggling:   offline","drugs:       offline","gangs:       1 gang(s), 1 member(s), $500 in vaults, top rep 0","market:      offline","-- dirty minted ~$0 | removed (laundered+forfeited) ~$0 | net in play ~$0","   (net excludes recipe bank-robbery minting + black-market spend)"],"single":false,"accent":"#D6A950"}
+[23:38:26] [citylab] LAB_ECONOMY_PASS
+[23:38:26] [citylab] [palm6_mdt] desk online — 0 active BOLO(s), 0 active warrant(s), 0 report(s), 0 booking(s), 0 call(s)/24h; contract built-in defaults, case system offline, call log ON
+[23:38:26] [citylab] LABUI {"action":"show","tag":"mdt","title":"mdt","rows":["#1 [60m left] Harbor vehicle notice — Tester 2","/boloclear [#] to resolve"],"single":false,"accent":"#D6A950"}
+[23:38:28] [oxmysql] [10.11.20-MariaDB] citylab took 824.0641ms to execute a query!
+UPDATE lab_items SET qty=qty+? WHERE owner=? AND item=? AND qty>=? [-1,2,"mdt_tablet",1]
+[23:38:28] [citylab] LABUI {"action":"show","tag":"inventory","title":"inventory","rows":["MDT Tablet","Weight: 700 g","Quantity: 1"],"single":false,"accent":"#D6A950"}
+[23:38:28] [citylab] LAB_MDT_INVENTORY_PASS
+[23:38:29] started palm6_store (4 server script(s), 1 client file(s), 1.1 KB)
+[23:38:29] [citylab] LAB_STORE_RES_START_PASS VI:MP started palm6_store from its own manifest: game common, dependencies {oxmysql}, chat started
+[23:38:29] [oxmysql] [10.11.20-MariaDB] palm6_store took 233.7304ms to execute a query!
+UPDATE palm6_store_deliveries d SET d.status = 'pending', d.claim_token = NULL, d.last_error = 'interrupted; requeued', d.updated_at = UTC_TIMESTAMP() WHERE d.platform = ? AND d.status = 'delivering' AND NOT EXISTS (SELECT 1 FROM palm6_store_entitlements e WHERE e.purchase_id = d.purchase_id) ["vimp"]
+[23:38:29] [palm6_store] [palm6_store] delivery queue online (platform vimp); 0 interrupted delivery(ies) requeued, 0 sent to review
+[23:38:29] [citylab] LAB_STORE_RES_DELIVER_PASS exports.palm6_store:Sweep() delivered an offline purchase once (entitlement 1); HasEntitlement(non-player) false
+[23:38:30] [citylab] LAB_STORE_RES_JOIN_PASS playerJoining -> store swept and delivered in 411 ms (poll is 30 s)
+[23:38:31] [palm6_store] [palm6_store] staff console: cancel r3:vehicle-cosmetic-pass (review -> cancelled)
+[23:38:31] [citylab] LAB_STORE_RES_STAFF_PASS cross-resource Reconcile drift 0; Resolve(string) refused; Resolve(0) audited console
+[23:38:31] stopped chat
+[23:38:31] features: none (chat, playerlist, playernames, playerblips: on while a resource of that name runs)
+[23:38:31] 0 player(s) [], 0 entities | in 0 pkt/s | out 0 pkt/s, 0.0 KB/s | loop: longest pass 283.1 ms, tick up to 634.1 ms late, up to 0 datagram(s) a pass
+[23:38:32] started chat (1 server script(s), 0 client file(s), 0.0 KB)
+[23:38:32] features: chat (chat, playerlist, playernames, playerblips: on while a resource of that name runs)
+[23:38:32] [citylab] LAB_STORE_RES_CHAT_PASS chat line to a non-player: no error; chat stopped: store kept delivering (the no-chat warning needs an online buyer: client-blocked)
+[23:38:32] [citylab] LAB_STORE_RES_INERT_PASS convar off: Sweep delivered nothing; back on: delivered
+[23:38:32] [citylab] LAB_STORE_RES_PASS palm6_store runs on VI:MP as its own resource with only oxmysql (+ stock chat)
+[23:38:32] [citylab] P6_OPERATOR_READY
+[wrapper] stopping: STOP requested
+[wrapper] sent console line: STOP
+[wrapper] server exited rc=3221225786 (STOP requested)
+[wrapper] VERDICT PASS rc=0 missing=[] failures=0

@@ -416,6 +416,40 @@ Gaps:
 - Judge residual (GO on da154e6): any server resource can call `Resolve(0, ...)` and be audited as `console`. Exports trust the calling resource; callers must pass the real player source.
 - Before live: the CLIENT-BLOCKED test with a real non-staff player and a real staff player, and real identifiers in the audit.
 
+### VI:MP-native bridge: palm6_store as its own resource (store_res_lab.py)
+
+The store no longer needs ox_lib or Qbox. `bridge/sv_framework.lua` (Qbox: `QBCore:Server:OnPlayerLoaded`, `ox_lib:notify`) is replaced by `bridge/sv_vimp.lua`, which uses only what VI:MP 0.3.6 itself provides. Its own default resources use the same calls:
+- `playerJoining` triggers a sweep;
+- `chat:addMessage` sends player lines, and needs VI:MP's stock `chat` resource, which is on by default;
+- identifiers and ACE as before.
+
+The manifest now says `game 'common'`, as VI:MP's own resources do, and depends on `oxmysql` only.
+
+`store_res_lab.py` copies `resources/[custom]/palm6_store` unmodified next to the lab resource. VI:MP starts it from its own manifest, and the lab drives it only through its real cross-resource exports.
+
+| Case | Result | Label |
+|---|---|---|
+| R0 (build time) no ox_lib/Qbox names in the store's code (comments excluded); dependencies exactly `{oxmysql}`; `game 'common'` | build refuses otherwise | TESTED |
+| R1 VI:MP starts the resource from its manifest after the tables exist | `LAB_STORE_RES_START_PASS`: started, game `common`, dependencies `{oxmysql}`, chat started | TESTED |
+| R2 `exports.palm6_store:Sweep()` from another resource delivers an offline purchase once; `HasEntitlement(non-player)` is false | `LAB_STORE_RES_DELIVER_PASS` | TESTED |
+| R3 `playerJoining` makes the store sweep at once | `LAB_STORE_RES_JOIN_PASS`: delivered in about 0.3 s (the poll is 30 s) | TESTED; the event is fired by the lab, since no client can join |
+| R4 cross-resource staff exports | `LAB_STORE_RES_STAFF_PASS`: Reconcile drift 0; `Resolve('<string>')` refused; `Resolve(0)` audited `console` | TESTED |
+| R5 chat: a line to a non-player does not error; with chat stopped the store keeps delivering | `LAB_STORE_RES_CHAT_PASS` | TESTED; a line shown on a real client, and the one-time "chat not started" warning (it fires only when messaging an online buyer), are CLIENT-BLOCKED |
+| R6 convar off → `Sweep` delivers nothing; back on → delivers | `LAB_STORE_RES_INERT_PASS` | TESTED |
+
+Final run res3: `wrapper_rc=0`. The embedded store lab (both boots, including the real ACE test T7 now loading `sv_vimp.lua`) still passes: staff4, `wrapper_rc=0` twice.
+
+Found: VI:MP stores a manifest block under the key as written (`GetResourceMetadata(r,'dependencies',0)`), where FiveM uses the singular `dependency`. Probe run `res-probe`.
+
+Mutants (`store/mutants/`):
+
+| Mutant | Change | Result |
+|---|---|---|
+| m42 | join hook on `playerSpawned` instead of `playerJoining` | FAIL rc 1 at `R3 join hook swept at once` |
+| m43 | `qbx_core` back in the dependencies | build refused: `R0 ... fxmanifest.lua: qbx` |
+| m44 | manifest without `@oxmysql/lib/MySQL.lua` | FAIL rc 1 at `R2 delivered through the real resource` |
+| m46 | `game 'gta5'` | build refused: `R0 game must be 'common'` |
+
 ### Live test plan: real players, real identifiers, staff reply UI (CLIENT-BLOCKED, not run)
 
 This is the test the Judge requires before live. It cannot run yet: there is no authorized GTA VI PC client and no second human. Everything below is a plan, and nothing in it has been executed.
@@ -429,7 +463,7 @@ This is the test the Judge requires before live. It cannot run yet: there is no 
 | Operator | a seat at the lab server console | lab6 access, the capture tools |
 
 **Prerequisites. All must be true before step 1; none are done:**
-1. **The store must run as its own resource on VI:MP.** Today the store is tested by embedding its code in the lab resource. The real `palm6_store` manifest depends on `ox_lib` and `qbx_core`, which the VI:MP lab server does not have. Its bridge also hooks `QBCore:Server:OnPlayerLoaded` and notifies through `ox_lib:notify`.
+1. ~~**The store must run as its own resource on VI:MP.**~~ **Done: see "VI:MP-native bridge" above (store_res_lab.py).** Original note: Today the store is tested by embedding its code in the lab resource. The real `palm6_store` manifest depends on `ox_lib` and `qbx_core`, which the VI:MP lab server does not have. Its bridge also hooks `QBCore:Server:OnPlayerLoaded` and notifies through `ox_lib:notify`.
    - Needed: a VI:MP bridge whose dependencies are only `oxmysql`. It hooks VI:MP's own player-joined event and uses VI:MP's notify/chat output.
    - It gets its own lab test first, like the rest of the store.
 2. **Network: the lab server only listens on loopback (`127.0.0.1:7788`).** Two humans on separate PCs cannot reach it.

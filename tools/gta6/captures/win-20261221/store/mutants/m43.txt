@@ -1,0 +1,6 @@
+LAB_SOURCES_OK 13 lab sources clean; catalog/items.lua identical to the FiveM copy
+Traceback (most recent call last):
+  File "<LAB>\mut12-m43\tools\gta6\store_res_lab.py", line 29, in <module>
+    assert not bad, 'R0 palm6_store still names a FiveM framework: ' + '; '.join(bad)
+           ^^^^^^^
+AssertionError: R0 palm6_store still names a FiveM framework: resources/[custom]/palm6_store/fxmanifest.lua: qbx

@@ -152,6 +152,8 @@ Original plan:
 - Rewrite every bridge against VI:MP. Retune the 24 GTA V coordinate configs once GTA VI map data exists (`docs/GTA6-TIER3-RETUNE.md`).
 
 ### Phase 7: last, only after a VI:MP decision
+- Evidence from the VI:MP 0.3.6 server: its own default resources declare `game 'common'`, and `palm6_store` now does too (`store_res_lab.py`, R1). VI:MP also accepts `game 'gta5'`, since the lab resources use it.
+- VI:MP keys a manifest's `dependencies {}` block as `dependencies`, not FiveM's singular `dependency`. Code that reads `GetResourceMetadata(r,'dependency',i)` gets nothing on VI:MP.
 - `game 'gta5'` in 67 manifests, and the oxmysql dependency.
 - The lab runs both on VI:MP 0.3.6 today, so change them only when VI:MP requires it.
 - Verify: the lab suite passes.

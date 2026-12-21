@@ -31,7 +31,7 @@ No client, no real Discord identifier, no payment provider (checkout stays off).
   T6 exports: Resolve takes a source, never a staff name (a free-text name, a string '0' and a
       non-staff source are refused, no audit); with palm6_store_platform switched off at runtime
       every export is inert; console resolves are audited as 'console'
-  T7 REAL ACE on the VI:MP server: the real bridge (Bridge.IsStaff/StaffId from sv_framework.lua)
+  T7 REAL ACE on the VI:MP server: the real bridge (Bridge.IsStaff/StaffId from bridge/sv_vimp.lua)
       against add_ace / add_principal lines in server.cfg. Granted via group, granted directly and
       not granted, on all three commands; the audit carries the identifier derived from the source.
       Stand-in: the player's identifiers (no client), so GetPlayerIdentifiers is stubbed for 61-63.
@@ -50,7 +50,7 @@ import sys
 runpy.run_path(str(Path(__file__).with_name('city.py')), run_name='__main__')
 R = Path('resources/[custom]/palm6_store')
 store = (R / 'shared/config.lua').read_text() + '\n' + (R / 'server/main.lua').read_text()
-bridge_src = (R / 'bridge/sv_framework.lua').read_text()
+bridge_src = (R / 'bridge/sv_vimp.lua').read_text()
 assert ']==]' not in bridge_src
 def stmts(f):
     return [s.strip() for s in re.sub(r'--[^\n]*', '', Path(f).read_text()).split(';') if s.strip()]
@@ -319,7 +319,7 @@ block = r"""
      local fakeIds=function(src) local a=acct[tonumber(src)] if not a then return {} end return {'discord:'..a,'license:lab'..src} end
      local env=setmetatable({GetPlayerIdentifiers=fakeIds,
        GetPlayerIdentifierByType=function(src,t) for _,i in ipairs(fakeIds(src)) do if i:sub(1,#t+1)==t..':' then return i end end end},{__index=_G})
-     local chunk=assert(load(__BRIDGE__,'@palm6_store/bridge/sv_framework.lua','t',env)) chunk()
+     local chunk=assert(load(__BRIDGE__,'@palm6_store/bridge/sv_vimp.lua','t',env)) chunk()
      local real=env.Bridge
      local raw={} for _,pr in ipairs({'identifier.discord:'..A,'identifier.discord:'..B,'identifier.discord:'..C}) do raw[#raw+1]=pr:sub(-2)..'='..tostring(IsPrincipalAceAllowed(pr,'palm6.store.staff')) end
      local stubIs,stubId=Bridge.IsStaff,Bridge.StaffId

@@ -1,0 +1,12 @@
+diff -ru <REPO>/resources/[custom]/palm6_store/bridge/sv_vimp.lua <REPO-lab6>/mut12-m42/resources/[custom]/palm6_store/bridge/sv_vimp.lua
+--- <REPO>/resources/[custom]/palm6_store/bridge/sv_vimp.lua	2026-12-21 17:30:30.652133800 -0600
++++ <REPO-lab6>/mut12-m42/resources/[custom]/palm6_store/bridge/sv_vimp.lua	2026-12-21 17:38:08.024009700 -0600
+@@ -51,7 +51,7 @@
+ -- handler() runs when a player joins (VI:MP: playerJoining). The store only
+ -- needs "someone arrived, sweep now"; delivery is account-level, not per source.
+ function Bridge.OnPlayerLoaded(handler)
+-    AddEventHandler('playerJoining', function()
++    AddEventHandler('playerSpawned', function()
+         handler(source)
+     end)
+ end

@@ -1,0 +1,11 @@
+diff -ru <REPO>/resources/[custom]/palm6_store/fxmanifest.lua <REPO-lab6>/mut12-m46/resources/[custom]/palm6_store/fxmanifest.lua
+--- <REPO>/resources/[custom]/palm6_store/fxmanifest.lua	2026-12-21 17:30:13.450121000 -0600
++++ <REPO-lab6>/mut12-m46/resources/[custom]/palm6_store/fxmanifest.lua	2026-12-21 17:38:08.154463200 -0600
+@@ -1,6 +1,6 @@
+ fx_version 'cerulean'
+ -- VI:MP resources declare 'common' (as VI:MP's own default resources do).
+-game 'common'
++game 'gta5'
+ lua54 'yes'
+ 
+ author 'ModernGrindTech'

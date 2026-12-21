@@ -1,0 +1,11 @@
+diff -ru <REPO>/resources/[custom]/palm6_store/fxmanifest.lua <REPO-lab6>/mut12-m44/resources/[custom]/palm6_store/fxmanifest.lua
+--- <REPO>/resources/[custom]/palm6_store/fxmanifest.lua	2026-12-21 17:30:13.450121000 -0600
++++ <REPO-lab6>/mut12-m44/resources/[custom]/palm6_store/fxmanifest.lua	2026-12-21 17:38:08.111441700 -0600
+@@ -10,7 +10,6 @@
+ shared_script 'shared/config.lua'
+ 
+ server_scripts {
+-    '@oxmysql/lib/MySQL.lua',
+     'bridge/sv_vimp.lua',  -- platform adapter — before server logic
+     'server/main.lua',
+ }

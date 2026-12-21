@@ -1,0 +1,6 @@
+LAB_SOURCES_OK 13 lab sources clean; catalog/items.lua identical to the FiveM copy
+Traceback (most recent call last):
+  File "<LAB>\mut12-m46\tools\gta6\store_res_lab.py", line 33, in <module>
+    assert re.search(r"^game 'common'", manifest, re.M), "R0 game must be 'common'"
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: R0 game must be 'common'
