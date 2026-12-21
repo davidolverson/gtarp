@@ -1,0 +1,56 @@
+# lab6 evidence bank boot2 live 2026-12-21T20:51:11Z
+## PID 40580 mariadbd elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:33306 pid=40580
+## PID 48440 vimp-server elevated=0 integrity=0x2000
+TCP LISTEN 127.0.0.1:7788 pid=48440
+UDP 127.0.0.1:7788 pid=48440
+## PID 33660 node elevated=0 integrity=0x2000
+## netstat -ano (lab ports 7788, 33306)
+TCP    127.0.0.1:7788         0.0.0.0:0              LISTENING       48440
+TCP    127.0.0.1:33306        0.0.0.0:0              LISTENING       40580
+TCP    127.0.0.1:33306        127.0.0.1:49981        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:49982        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:53295        ESTABLISHED     40580
+TCP    127.0.0.1:33306        127.0.0.1:57153        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:57154        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:57155        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:59889        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:59890        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:59921        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:59922        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:59923        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:61439        TIME_WAIT       0
+TCP    127.0.0.1:33306        127.0.0.1:61441        TIME_WAIT       0
+TCP    127.0.0.1:49982        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:49983        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:53295        127.0.0.1:33306        ESTABLISHED     33660
+TCP    127.0.0.1:57153        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:57154        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:57155        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:59888        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:59890        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:59921        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:59922        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:59923        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:61439        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:61440        127.0.0.1:33306        TIME_WAIT       0
+TCP    127.0.0.1:61441        127.0.0.1:33306        TIME_WAIT       0
+UDP    127.0.0.1:7788         *:*                                    48440
+## MariaDB (root option file, values only)
+version=10.11.20-MariaDB bind_address=127.0.0.1 port=33306 skip_networking=OFF
+account lab6@127.0.0.1
+GRANT USAGE ON *.* TO `lab6`@`127.0.0.1` IDENTIFIED BY PASSWORD 'REDACTED'
+GRANT ALL PRIVILEGES ON `lab6`.* TO `lab6`@`127.0.0.1`
+## readback as lab6: SELECT id,label,status,payout_pending,courier_citizenid FROM courier_postings ORDER BY id; SELECT owner,amount,reason FROM lab_bank_ledger ORDER BY id; SELECT qty AS lab3_bank FROM lab_items WHERE owner=3 AND item='bank';
+id	label	status	payout_pending	courier_citizenid
+1	Package	complete	0	lab2
+2	bank-F	complete	0	lab3
+3	bank-G	complete	0	lab3
+4	bank-H	taken	1	lab3
+5	bank-I	complete	0	lab3
+owner	amount	reason
+3	50	courier-payout:2
+3	50	courier-payout:5
+3	50	courier-payout:3
+lab3_bank
+150

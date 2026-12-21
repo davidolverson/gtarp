@@ -1,0 +1,4 @@
+127c127
+<         "UPDATE courier_postings SET payout_pending=1 WHERE id=? AND status='taken' AND courier_citizenid=? AND payout_pending=0",
+---
+>         "UPDATE courier_postings SET payout_pending=1 WHERE id=? AND status='taken' AND courier_citizenid=?",

@@ -74,10 +74,61 @@ Mutation controls prove the lab can fail (`identity-mutants/`, each on a fresh l
 - m1 removes `citizenid` from the payout `CreditBank` call, so the bridge cannot check who is paid. Caught: `error: ... refused mid-payout credit` (case D). Under m1 the swapped character lab4 would be paid lab3's bounty.
 - m2 removes the `courier_citizenid ~= citizenid` check in `deliver`. Caught: `error: ... reused source told no` (case B). Money stays safe under m2, because the claim `UPDATE ... AND courier_citizenid=?` still blocks the payout (defense in depth). The lab catches m2 through the wrong player getting no explanation.
 
-Gaps for this flow: these are synthetic sessions. A real Qbox `GetPlayer(src)` during logout and multicharacter switching, and the timing of `playerDropped` against an in-flight payout, need real clients. That part is PENDING the live test.
+## Test verdicts and exit codes (srvwrap.py, labrun.sh)
+
+Review of b5955c8 found that a failing (mutant) run ended with the same exit code as a passing one. `srvwrap.py --expect M1,M2,... [--auto-stop]` now returns a real test verdict:
+- A failure line (`] error: `, `SCRIPT ERROR`, `P6_ACTION_ERROR`, `*_FAIL`) stops the server at once.
+- So does a timeout before `P6_OPERATOR_READY`.
+- The exit code is 0 only if every expected marker and `P6_OPERATOR_READY` appeared and no failure line did. Otherwise it is 1.
+- The verdict is written to the log and to `verdict.txt`.
+
+Because explorer.exe drops the exit code, `labrun.sh boot` makes the launcher `.cmd` write `wrapper_rc=%ERRORLEVEL%` to `wrapper-rc-TAG.txt`. That file is the wrapper's real process exit code, not a copy of the verdict.
+
+`labrun.sh` handles four steps: `fresh` (new lab6 plus build plus generate), `boot` (unelevated, test mode), `stop`, and `evidence`.
+
+Shown in `wrapper-rc/`:
+- the passing identity run gives `VERDICT PASS ... wrapper_rc=0`;
+- mutant m1 gives `VERDICT FAIL rc=1 missing=[LAB_IDENTITY_MIDPAYOUT_PASS, ...] failures=1 ... wrapper_rc=1`.
+
+## Bank rejection, ambiguous credit and reconciliation (bank_lab.py)
+
+The bank stand-in applies a credit to `lab_items` and writes `lab_bank_ledger(owner, amount, reason)` with the courier's reason `courier-payout:ID`. It asserts every call carries the expected character. Staff reconciliation follows the README rules:
+- mark complete only with a ledger row;
+- release only when it is proven no credit occurred;
+- leave uncertain claims locked.
+
+Each case runs on its own posting, courier lab3, fresh lab6.
+
+| Case | Bank behaviour | Asserted | Result |
+|---|---|---|---|
+| F declined | returns false | Claim released (`payout_pending` 0, still `taken`), no money. Courier told "Bank declined ... /courierretry ID". Two retries plus a complete pay exactly once, one ledger row | LAB_BANK_DECLINE_PASS |
+| G thrown | raises before applying | Claim locked (`payout_pending` 1), "pending review" notice. Completes and retries make no bank call. The abandonment sweep query (window widened to now) skips it | LAB_BANK_THROW_PASS |
+| H non-boolean | returns 1 | Treated as unknown: locked, never pays, skipped by the sweep | LAB_BANK_NONBOOL_PASS |
+| I applied, unrecorded | applies, then the posting changes so the final UPDATE matches 0 rows | Paid once (ledger row), claim locked, no second payment on retry or complete | LAB_BANK_UNRECORDED_PASS |
+| Reconcile (boot 1) | | Only I (ledger row present) is marked complete. G and H stay locked | LAB_BANK_PASS |
+| Restart (boot 2) | same DB | G and H are still locked. Complete plus retry on every bank posting makes no bank call, and the sweep skips them. G has no ledger row, so staff release it; two retries pay once. H stays locked. Ledger count 3, ledger sum = balance 150 | LAB_BANK_RESTART_PASS |
+
+Both boots ended with `wrapper_rc=0` (`bank/wrapper-rc.txt`). DB readback (`bank/evidence-boot2.txt`):
+- F, G and I complete; H taken with `payout_pending=1`;
+- ledger rows for postings 2, 5 and 3 (that order: F, I, then G);
+- lab3 bank 150.
+
+The first boot 2 attempt (`bank/attempt1-boot2-test-bug.txt`) failed with rc 1 on the test's own ledger check. MariaDB returns `SUM()` as DECIMAL and oxmysql hands it to Lua as a string, so `"150"==150` was false; the DB values already matched. Fixed with `tonumber`, then re-run from a fresh lab6.
+
+Mutation controls (`bank-mutants/`, fresh lab6, boot 1, each `wrapper_rc=1`):
+- m3 accepts any non-false bank return as success. Caught at `non-boolean locks claim`: H would be marked paid with no credit.
+- m4 drops `AND payout_pending=0` from the claim. Caught at `locked claim never pays`: a locked, ambiguous payout would pay again on retry, a double credit.
+
+Gaps for this flow:
+- The bank is a stand-in. Qbox `AddMoney` return values, a real bank ledger, and a crash between `AddMoney` and the final UPDATE in a real process (not a simulated row change) are unproven here.
+- The lifetime sweep thread is a no-op in citylab. Its SELECT was tested; the loop itself was not.
+
+## Identity flow gaps
+
+Gaps for the identity flow: these are synthetic sessions. A real Qbox `GetPlayer(src)` during logout and multicharacter switching, and the timing of `playerDropped` against an in-flight payout, need real clients. That part is PENDING the live test.
 
 ## Still open
 
 - Live: no authorized compatible game client (GTA VI has no official PC release) and no two consenting humans. Race, disconnect and rejoin, persistence across a real client, access denial, and in-game WebView focus and close are all PENDING.
-- Adapters: players, cash, bank and inventory are still the citylab fixture (`lab_items`), not real Qbox accounts or a full ox_inventory. Identity, reconnect and character swap now have synthetic-session coverage above. Bank rejection and ambiguous credit against a real framework, duty and role revocation, MDT evidence, and the external economy feeds come next in Kai's order.
+- Adapters: players, cash, bank and inventory are still the citylab fixture (`lab_items`), not real Qbox accounts or a full ox_inventory. Identity, reconnect and character swap now have synthetic-session coverage above, and so do bank rejection and ambiguous credit with a stand-in bank. Still to come: inventory persistence with concurrent transfers, duty and role revocation, MDT evidence, economy feeds and UI callbacks. Real-framework bank rejection and ambiguous credit against a real framework, duty and role revocation, MDT evidence, and the external economy feeds come next in Kai's order.
 - Vault races are covered by `vault_race.py` (Atlas, 34236d6) and were not re-run here, to avoid duplicating that work.
