@@ -338,6 +338,10 @@ Gaps when it resumes:
 >
 > Also gated: opening the lab beyond loopback (Kai: NO for now).
 >
+> **On resume (PALM6 WEB, final web state a52cad3):**
+> - The deliveries table also holds `platform` 'discord' and 'site' rows, which the website delivers. Every game query here filters `platform='vimp'` (checked at 1c6ceea); keep it that way.
+> - The web's one-refund-per-package rule reads `delivered_at`. Keep setting it on delivery, and never clear it on revoke (true today).
+>
 > **Related, also parked:** the FiveM cut. Phase 0 (tag) and phase 1 (deploy frozen, merged on `BlacklineDevs/palm6-server` b923f4e) stay as they are. Phases 2-7 are parked (`docs/GTA6-FIVEM-CUT-PREP.md`). The D2 archive is blocked on current prod DB credentials. Live FiveM status is unconfirmed: HTTP resets at the old address.
 
 David asked for Palm6's own store, with no Tebex. PALM6 WEB owns the web store, the payment side and the queue table: palm6-web `migrations/0007_store.sql` and `docs/STORE-DESIGN.md` "Game server contract", at `preview/gta6-redesign-1221` @28a7fbe.
