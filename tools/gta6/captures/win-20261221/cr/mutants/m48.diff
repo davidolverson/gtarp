@@ -1,0 +1,12 @@
+diff -ru <REPO>/resources/[custom]/palm6_robbery/bridge/sv_vimp.lua <REPO-lab6>/mut13-m48/resources/[custom]/palm6_robbery/bridge/sv_vimp.lua
+--- <REPO>/resources/[custom]/palm6_robbery/bridge/sv_vimp.lua	2026-12-21 17:54:16.307666300 -0600
++++ <REPO-lab6>/mut13-m48/resources/[custom]/palm6_robbery/bridge/sv_vimp.lua	2026-12-21 17:59:51.412615300 -0600
+@@ -59,7 +59,7 @@
+ -- Pay the player `amount` in cash. True only if the core says it applied
+ -- (exactly true): anything else is not a payment.
+ function Bridge.AddCash(src, amount, reason)
+-    return core('AddCash', src, amount, reason) == true
++    local v = core('AddCash', src, amount, reason) return v ~= nil and v ~= false
+ end
+ 
+ -- Current coords of a player's ped as {x,y,z}, or nil. Anti-abuse proximity.

@@ -1,0 +1,12 @@
+diff -ru <REPO>/resources/[custom]/palm6_mdt/server/main.lua <REPO-lab6>/mut13-m53/resources/[custom]/palm6_mdt/server/main.lua
+--- <REPO>/resources/[custom]/palm6_mdt/server/main.lua	2026-12-21 15:38:58.172557500 -0600
++++ <REPO-lab6>/mut13-m53/resources/[custom]/palm6_mdt/server/main.lua	2026-12-21 17:59:51.422086500 -0600
+@@ -44,7 +44,7 @@
+ -- Common gate: rate limit, on-duty police, tablet in hand. Returns
+ -- citizenid or nil (having already told the caller what's missing).
+ local function gate(src, key)
+-    if src == 0 then return nil end
++    if src == 0 then return 'console' end
+     if not rl(src, key) then return nil end
+     if not Bridge.IsOnDutyPolice(src) then
+         Bridge.Notify(src, 'MDT', 'You need to be on duty as police.', 'error')

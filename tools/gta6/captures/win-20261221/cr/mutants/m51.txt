@@ -1,0 +1,6 @@
+LAB_SOURCES_OK 14 lab sources clean; catalog/items.lua identical to the FiveM copy
+Traceback (most recent call last):
+  File "<LAB>\mut13-m51\tools\gta6\cr_res_lab.py", line 56, in <module>
+    assert not hit, f'R0 {f.as_posix()} still names a FiveM framework: {hit}'
+           ^^^^^^^
+AssertionError: R0 resources/[custom]/palm6_evidence/fxmanifest.lua still names a FiveM framework: ['ox_lib']

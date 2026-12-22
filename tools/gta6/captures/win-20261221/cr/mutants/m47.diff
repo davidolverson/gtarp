@@ -1,0 +1,12 @@
+diff -ru <REPO>/resources/[custom]/palm6_evidence/bridge/sv_vimp.lua <REPO-lab6>/mut13-m47/resources/[custom]/palm6_evidence/bridge/sv_vimp.lua
+--- <REPO>/resources/[custom]/palm6_evidence/bridge/sv_vimp.lua	2026-12-21 17:54:16.034508000 -0600
++++ <REPO-lab6>/mut13-m47/resources/[custom]/palm6_evidence/bridge/sv_vimp.lua	2026-12-21 17:59:51.411532300 -0600
+@@ -54,7 +54,7 @@
+ -- Is this source an on-duty police officer right now?
+ function Bridge.IsOnDutyPolice(src)
+     local job = core('GetJob', src)
+-    return type(job) == 'table' and job.name == 'police' and job.onduty == true
++    return type(job) == 'table' and job.name == 'police'
+ end
+ 
+ -- Display name for a source, for evidence-log attribution.

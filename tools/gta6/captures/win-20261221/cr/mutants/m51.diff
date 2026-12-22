@@ -1,0 +1,11 @@
+diff -ru <REPO>/resources/[custom]/palm6_evidence/fxmanifest.lua <REPO-lab6>/mut13-m51/resources/[custom]/palm6_evidence/fxmanifest.lua
+--- <REPO>/resources/[custom]/palm6_evidence/fxmanifest.lua	2026-12-21 17:55:04.406995900 -0600
++++ <REPO-lab6>/mut13-m51/resources/[custom]/palm6_evidence/fxmanifest.lua	2026-12-21 17:59:51.417359100 -0600
+@@ -8,6 +8,7 @@
+ description 'palm6 evidence — police evidence log + locker + case files & suspect linkage'
+ 
+ shared_scripts {
++    '@ox_lib/init.lua',
+     'shared/config.lua',
+ }
+ 

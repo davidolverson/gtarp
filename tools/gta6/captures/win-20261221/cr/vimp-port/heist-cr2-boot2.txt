@@ -1,0 +1,36 @@
+[00:01:34] VI:MP server "lab6 private" v0.3.6 on 127.0.0.1:7788 (protocol 2, 20 Hz, range 300 m, max 32)
+[00:01:34] pvp: rule on (vimp_pvp); hits capped at 250 damage, 20/s, 1000 m; /passive, /pvp, /pvp status
+[00:01:34] clients: VI:MP 0.3.6 or newer (vimp_min_client_version; off lets in any)
+[00:01:34] server log: on: this console also goes to server\server-logs\2026-12-22_00-01-34.log (UTC name; 0 MB there of 500, vimp_server_log_total_mb)
+[00:01:34] integrity: players' games report their program files; only VI:MP's own in mods, nothing unsigned from outside the game's folder (0 allowed, 0 blocked by server.cfg)
+[00:01:34] resources: client files sealed with <LAB>\cr2\server\resources.key
+[00:01:34] resource oxmysql: 1 server script(s), 5 client file(s)
+[00:01:34] resource citylab: 2 server script(s), 4 client file(s)
+[00:01:34] database: server\vimp.db (SQLite; server KVP, VimpDbQuery and the oxmysql resource)
+[00:01:34] started oxmysql
+[00:01:34] [js] Node.js v24.14.0 runs the resources' server JavaScript (vimp_js)
+[00:01:35] started citylab
+[00:01:35] 2 resource(s), 6 convar(s); client files: 311.4 KB
+[00:01:35] features: none (chat, playerlist, playernames, playerblips: on while a resource of that name runs)
+[00:01:35] masterlist: off (set sv_master 1 in server.cfg to be listed)
+[00:01:35] loop: up to 64 datagram(s) a pass (vimp_recv_batch), waiting no longer than until the next tick
+[00:01:35] world: on: 12:00, the weather is am_sunny
+[00:01:35] [oxmysql] [10.11.20-MariaDB] Database server connection established!
+[00:01:36] [citylab] LAB_COURIER_RESTART_PASS
+[00:01:36] [citylab] LABUI {"action":"show","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $500","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"tag":"gangs","accent":"#D6A950","title":"gangs","single":false}
+[00:01:36] [citylab] [palm6_economy] scoreboard online — /economy aggregates the crime economy for staff
+[00:01:36] [citylab] LABUI {"action":"show","rows":["laundering:  offline","seizure:     offline","numbers:     offline","protection:  offline","loanshark:   offline","smuggling:   offline","drugs:       offline","gangs:       1 gang(s), 1 member(s), $500 in vaults, top rep 0","market:      offline","-- dirty minted ~$0 | removed (laundered+forfeited) ~$0 | net in play ~$0","   (net excludes recipe bank-robbery minting + black-market spend)"],"tag":"economy","accent":"#D6A950","title":"Palm6 crime economy","single":false}
+[00:01:37] [citylab] LAB_ECONOMY_PASS
+[00:01:37] [citylab] [palm6_mdt] desk online — 1 active BOLO(s), 0 active warrant(s), 0 report(s), 6 booking(s), 0 call(s)/24h; contract built-in defaults, case system offline, call log ON
+[00:01:37] [citylab] LABUI {"action":"show","rows":["#1 [59m left] Harbor vehicle notice — Tester 2","/boloclear [#] to resolve"],"tag":"mdt","accent":"#D6A950","title":"mdt","single":false}
+[00:01:37] [citylab] LABUI {"action":"show","rows":["MDT Tablet","Weight: 700 g","Quantity: 1"],"tag":"inventory","accent":"#D6A950","title":"inventory","single":false}
+[00:01:37] [citylab] LAB_MDT_INVENTORY_PASS
+[00:01:39] [citylab] [palm6_evidence] evidence locker registered
+[00:01:43] [citylab] LAB_HEIST_RESTART_PASS in-flight robbery expired unpaid then arrested, ATM cooldown survived, evidence entries + suspects intact, new robbery paid $293
+[00:01:44] [citylab] LAB_HEIST_RECONCILE_PASS 13 robbers: cash = paid incidents ($1505 total); staff review: lab30 payout_failed $265, lab31 payout_unknown $160
+[00:01:44] [citylab] P6_OPERATOR_READY
+[00:01:45] 0 player(s) [], 0 entities | in 0 pkt/s | out 0 pkt/s, 0.0 KB/s | loop: longest pass 33.7 ms, tick up to 21.1 ms late, up to 0 datagram(s) a pass
+[wrapper] stopping: STOP requested
+[wrapper] sent console line: STOP
+[wrapper] server exited rc=3221225786 (STOP requested)
+[wrapper] VERDICT PASS rc=0 missing=[] failures=0

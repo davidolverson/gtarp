@@ -1,0 +1,12 @@
+diff -ru <REPO>/resources/[custom]/palm6_robbery/bridge/sv_vimp.lua <REPO-lab6>/mut13-m54/resources/[custom]/palm6_robbery/bridge/sv_vimp.lua
+--- <REPO>/resources/[custom]/palm6_robbery/bridge/sv_vimp.lua	2026-12-21 17:54:16.307666300 -0600
++++ <REPO-lab6>/mut13-m54/resources/[custom]/palm6_robbery/bridge/sv_vimp.lua	2026-12-21 17:59:51.422086500 -0600
+@@ -91,7 +91,7 @@
+     for _, sid in ipairs(GetPlayers()) do
+         sid = tonumber(sid)
+         local job = core('GetJob', sid)
+-        if type(job) == 'table' and job.name == 'police' and job.onduty == true then
++        if type(job) == 'table' and job.name == 'police' then
+             out[#out + 1] = sid
+         end
+     end

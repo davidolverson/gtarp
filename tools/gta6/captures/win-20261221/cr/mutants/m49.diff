@@ -1,0 +1,9 @@
+diff -ru <REPO>/resources/[custom]/palm6_mdt/fxmanifest.lua <REPO-lab6>/mut13-m49/resources/[custom]/palm6_mdt/fxmanifest.lua
+--- <REPO>/resources/[custom]/palm6_mdt/fxmanifest.lua	2026-12-21 17:55:04.410676800 -0600
++++ <REPO-lab6>/mut13-m49/resources/[custom]/palm6_mdt/fxmanifest.lua	2026-12-21 17:59:51.415783700 -0600
+@@ -23,4 +23,5 @@
+ dependencies {
+     'oxmysql',
+     'palm6_evidence',
++    'qbx_core',
+ }

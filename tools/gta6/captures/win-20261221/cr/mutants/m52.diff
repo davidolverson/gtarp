@@ -1,0 +1,18 @@
+diff -ru <REPO>/resources/[custom]/palm6_evidence/bridge/sv_vimp.lua <REPO-lab6>/mut13-m52/resources/[custom]/palm6_evidence/bridge/sv_vimp.lua
+--- <REPO>/resources/[custom]/palm6_evidence/bridge/sv_vimp.lua	2026-12-21 17:54:16.034508000 -0600
++++ <REPO-lab6>/mut13-m52/resources/[custom]/palm6_evidence/bridge/sv_vimp.lua	2026-12-21 17:59:51.418934900 -0600
+@@ -28,12 +28,8 @@
+     local name = coreName()
+     if GetResourceState(name) ~= 'started' then return nil end
+     local args = { ... }
+-    local ok, v = pcall(function()
+-        local e = exports[name]
+-        return e[fn](e, table.unpack(args))
+-    end)
+-    if not ok then return nil end
+-    return v
++    local e = exports[name]
++    return e[fn](e, table.unpack(args))
+ end
+ 
+ -- VI:MP's GetPlayerPed returns the number it is given even when no such player

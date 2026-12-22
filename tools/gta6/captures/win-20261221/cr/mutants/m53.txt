@@ -1,0 +1,6 @@
+LAB_SOURCES_OK 14 lab sources clean; catalog/items.lua identical to the FiveM copy
+Traceback (most recent call last):
+  File "<LAB>\mut13-m53\tools\gta6\cr_res_lab.py", line 67, in <module>
+    assert now == FIVEM_SHA256[key], f'R0 {key} changed since {FIVEM}: the port may change adapters only'
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: R0 palm6_mdt/server/main.lua changed since 74dba69: the port may change adapters only

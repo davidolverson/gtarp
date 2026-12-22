@@ -309,6 +309,57 @@ Gaps when it resumes:
 - `palm6_robbery` exists for ATMs only. The marina chase and other modes are open design.
 - Staff list/alert for payout_failed and payout_unknown, as for the courier and market reviews.
 
+### Up check and VI:MP port: the real C&R resources on VI:MP (cr_res_lab.py), 2026-12-21
+
+David: "make sure we can get in game and its up". As they were (Qbox), `palm6_evidence`, `palm6_robbery` and `palm6_mdt` did **not** start on VI:MP: "cannot start palm6_evidence: its dependency ox_lib did not start" (run cr-real). They are now ported the way `palm6_store` was.
+
+**What changed:**
+- **Adapters only.** The new adapters are `bridge/sv_vimp.lua` (server) and `bridge/cl_vimp.lua` (client).
+- **Manifests:** `game 'common'`; dependencies `{oxmysql}`, plus `palm6_evidence` for mdt to keep its start order. That is our own resource, and every mdt call to it is also guarded at run time.
+- **Logic unchanged:** every `server/main.lua`, `client/main.lua` and `shared/config.lua` is byte-identical to the FiveM version (74dba69). R0 checks the SHA-256 of each file.
+
+**The gap the port cannot close:** VI:MP has no character, job or money system, and Qbox does not run on it. The adapters ask one resource named by the convar `palm6_core` for identity, duty, cash and items (`docs/GTA6-CORE-CONTRACT.md`).
+- No such resource exists yet. Until one runs, everything fails closed: no robbery, no booking, no MDT. What it should be depends on decision D2.
+- The lab uses a stand-in, `labcore`.
+
+| Case | Result | Label |
+|---|---|---|
+| R0 (build time): adapters and manifests contain no ox_lib/Qbox; game common; dependencies as above; logic files identical to 74dba69 | build refuses otherwise | TESTED |
+| C1: all three start from their own manifests | `LAB_CR_START_PASS` | TESTED |
+| C2: core running, then stopped → the real adapters give no character, no duty, no cash, no item, no name; the real `IssueWarrant` refuses | `LAB_CR_CLOSED_PASS` | TESTED |
+| C3: with the core → identity, names, on-duty police only (off duty, EMS, unknown → no), dispatch to on-duty police only, cash only on exact `true` (a core answering 1, or throwing, is not paid), items; the convar names the core | `LAB_CR_CORE_PASS` | TESTED (stand-in core; fake player list for the duty count) |
+| C4: VI:MP's `GetPlayerPed(9999)` returns 9999, but `GetCoords` and `IsArmed` for a source with no player are nil/false | `LAB_CR_PHANTOM_PASS` | TESTED |
+| C5: real exports across resources: an idempotent evidence case, entry and suspect; mdt warrant → active → summary; robbery `ClaimArrest` → 0; mdt reads the case through evidence | `LAB_CR_EXPORTS_PASS` | TESTED |
+| C6: 19 commands, each registered by its own resource, run from the console. Each of evidence's 7 asks the core for duty once (counted) and refuses; mdt's 12 stop at its console gate. No script error | `LAB_CR_CONSOLE_PASS` | TESTED |
+| C7: the 4 client scripts compile under VI:MP's Lua | `LAB_CR_CLIENT_COMPILE_PASS` | TESTED (compile only) |
+| The client adapters (chat-line prompt, `/robatm` and `/evidencelocker` in place of the E key, chat-line dispatch in place of a map blip, hold-up broken by moving 2 m or dying), chat on screen, real players | | CLIENT-BLOCKED |
+
+Final run crr4: `wrapper_rc=0`. The existing heist lab (C&R logic embedded, unchanged) also passes both boots (cr2): `wrapper_rc=0` twice.
+
+**Not covered by the port:**
+- **Evidence locker storage.** VI:MP has no inventory. The request is still gated, and the client says storage is unavailable.
+- **The FiveM police MDT contract.** mdt uses its built-in defaults.
+- **`Config.RequireWeapon`.** It is not enforced on VI:MP: GTA VI's unarmed weapon key is unknown. It was advisory on FiveM too.
+- **ATM and locker coordinates.** They are still Los Santos points (Tier 3).
+
+Mutants (`cr/mutants/`):
+
+| Mutant | Change | Result |
+|---|---|---|
+| m47 | evidence duty check ignores `onduty` | FAIL rc 1 at `C3 on-duty police only` |
+| m48 | robbery counts any non-false cash answer as paid | FAIL rc 1 at `C3 a core answering 1 is not a payment` |
+| m49 | `qbx_core` back in the mdt dependencies | build refused (R0) |
+| m50 | robbery `GetCoords` without the no-player guard | FAIL rc 1 at `C4 no player` |
+| m51 | `@ox_lib/init.lua` back in the evidence manifest | build refused (R0) |
+| m52 | evidence core call without `pcall` | FAIL rc 1: a throwing core crashes the caller |
+| m53 | one line of `palm6_mdt/server/main.lua` changed | build refused: logic changed since 74dba69 |
+| m54 | robbery dispatch ignores `onduty` | FAIL rc 1 at `C3 on-duty count` |
+
+**Joinable: BLOCKED.**
+- This PC has GTA V only: no GTA VI, and no VI:MP launcher, which VI:MP requires to join.
+- There is no second human.
+- Playing C&R also needs a real palm6 core: characters, jobs, cash.
+
 ## Palm6 store: game-side delivery contract (store_lab.py)
 
 > **PARKED 2026-12-21 23:41Z** (Kai, relaying David: payments don't matter now, and Palm6 won't host any time soon). Last commit faff694 on `research/gta6-courier-win-20261221`; nothing merged, nothing deployed, checkout stays off.

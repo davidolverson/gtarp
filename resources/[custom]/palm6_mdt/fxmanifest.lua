@@ -1,5 +1,6 @@
 fx_version 'cerulean'
-game 'gta5'
+-- VI:MP resources declare 'common' (as VI:MP's own default resources do).
+game 'common'
 lua54 'yes'
 
 author 'EvThatGuy'
@@ -12,13 +13,14 @@ description 'palm6 mdt — police mobile data terminal (BOLOs, warrants, booking
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
     'shared/config.lua',
-    'bridge/sv_framework.lua',  -- framework adapter — before server logic
+    'bridge/sv_vimp.lua',  -- VI:MP platform adapter — before server logic
     'server/main.lua',
 }
 
+-- oxmysql, plus our own palm6_evidence (start order for the case system; every
+-- call to it is also guarded at run time). Identity, duty and items come from
+-- the palm6 core resource (convar palm6_core, docs/GTA6-CORE-CONTRACT.md).
 dependencies {
-    'ox_lib',
     'oxmysql',
-    'qbx_core',
     'palm6_evidence',
 }

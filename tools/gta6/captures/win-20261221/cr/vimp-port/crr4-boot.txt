@@ -1,0 +1,58 @@
+[00:00:44] VI:MP server "lab6 private" v0.3.6 on 127.0.0.1:7788 (protocol 2, 20 Hz, range 300 m, max 32)
+[00:00:44] pvp: rule on (vimp_pvp); hits capped at 250 damage, 20/s, 1000 m; /passive, /pvp, /pvp status
+[00:00:44] clients: VI:MP 0.3.6 or newer (vimp_min_client_version; off lets in any)
+[00:00:44] server log: on: this console also goes to server\server-logs\2026-12-22_00-00-44.log (UTC name; 0 MB there of 500, vimp_server_log_total_mb)
+[00:00:44] integrity: players' games report their program files; only VI:MP's own in mods, nothing unsigned from outside the game's folder (0 allowed, 0 blocked by server.cfg)
+[00:00:44] resources: made a new key in <LAB>\crr4\server\resources.key; keep this file (back it up, copy it when you move the server) and keep it private: a new key makes every player download the resources again
+[00:00:44] resource oxmysql: 1 server script(s), 5 client file(s)
+[00:00:44] resource citylab: 2 server script(s), 4 client file(s)
+[00:00:44] resource chat: 1 server script(s), 0 client file(s)
+[00:00:44] resource labcore: 1 server script(s), 0 client file(s)
+[00:00:44] database: server\vimp.db (SQLite; server KVP, VimpDbQuery and the oxmysql resource)
+[00:00:45] started oxmysql
+[00:00:45] [js] Node.js v24.14.0 runs the resources' server JavaScript (vimp_js)
+[00:00:45] started citylab
+[00:00:45] started chat
+[00:00:45] started labcore
+[00:00:45] [labcore] labcore up (stand-in)
+[00:00:45] 4 resource(s), 7 convar(s); client files: 311.4 KB
+[00:00:45] features: chat (chat, playerlist, playernames, playerblips: on while a resource of that name runs)
+[00:00:45] masterlist: off (set sv_master 1 in server.cfg to be listed)
+[00:00:45] loop: up to 64 datagram(s) a pass (vimp_recv_batch), waiting no longer than until the next tick
+[00:00:45] world: on: 12:00, the weather is am_sunny
+[00:00:45] [oxmysql] [10.11.20-MariaDB] Database server connection established!
+[00:00:46] [citylab] LABUI {"action":"show","accent":"#D6A950","single":false,"title":"gangs","rows":["Gang management","Create a gang Found your own crew"],"tag":"gangs"}
+[00:00:47] [citylab] LABUI {"action":"show","accent":"#D6A950","single":false,"title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $0","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"tag":"gangs"}
+[00:00:47] [citylab] LABUI {"action":"show","accent":"#D6A950","single":false,"title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $700","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"tag":"gangs"}
+[00:00:48] [citylab] LAB_GANG_PASS
+[00:00:48] [citylab] [palm6_courier] loaded 1 open postings
+[00:00:48] [citylab] [palm6_courier] loaded 0 open postings
+[00:00:49] [citylab] LABUI {"action":"show","accent":"#D6A950","single":false,"title":"gangs","rows":["Gang management","[HBR] Harbor Test Rank: Leader   ·   Rep: 0   ·   Vault: $500","Deposit to vault ","Withdraw from vault ","Invite nearby player Invites the closest eligible player","Members (1) ","Rename gang ","Disband gang "],"tag":"gangs"}
+[00:00:49] [citylab] [palm6_economy] scoreboard online — /economy aggregates the crime economy for staff
+[00:00:49] [citylab] LABUI {"action":"show","accent":"#D6A950","single":false,"title":"Palm6 crime economy","rows":["laundering:  offline","seizure:     offline","numbers:     offline","protection:  offline","loanshark:   offline","smuggling:   offline","drugs:       offline","gangs:       1 gang(s), 1 member(s), $500 in vaults, top rep 0","market:      offline","-- dirty minted ~$0 | removed (laundered+forfeited) ~$0 | net in play ~$0","   (net excludes recipe bank-robbery minting + black-market spend)"],"tag":"economy"}
+[00:00:49] [citylab] LAB_ECONOMY_PASS
+[00:00:49] [citylab] [palm6_mdt] desk online — 0 active BOLO(s), 0 active warrant(s), 0 report(s), 0 booking(s), 0 call(s)/24h; contract built-in defaults, case system offline, call log ON
+[00:00:50] [citylab] LABUI {"action":"show","accent":"#D6A950","single":false,"title":"mdt","rows":["#1 [60m left] Harbor vehicle notice — Tester 2","/boloclear [#] to resolve"],"tag":"mdt"}
+[00:00:50] [citylab] LABUI {"action":"show","accent":"#D6A950","single":false,"title":"inventory","rows":["MDT Tablet","Weight: 700 g","Quantity: 1"],"tag":"inventory"}
+[00:00:50] [citylab] LAB_MDT_INVENTORY_PASS
+[00:00:51] started palm6_evidence (4 server script(s), 3 client file(s), 5.2 KB)
+[00:00:51] [palm6_evidence] [palm6_evidence] evidence locker registered
+[00:00:51] started palm6_robbery (4 server script(s), 3 client file(s), 7.6 KB)
+[00:00:51] started palm6_mdt (4 server script(s), 0 client file(s), 0.0 KB)
+[00:00:51] [citylab] LAB_CR_START_PASS VI:MP started palm6_evidence, palm6_robbery, palm6_mdt from their own manifests: game common, dependencies {oxmysql} (+palm6_evidence for mdt)
+[00:00:51] stopped labcore
+[00:00:51] [citylab] LAB_CR_CLOSED_PASS no core: no character, not on duty, no cash, no item, no name; real IssueWarrant refused (fail closed)
+[00:00:51] started labcore (1 server script(s), 0 client file(s), 0.0 KB)
+[00:00:51] [labcore] labcore up (stand-in)
+[00:00:51] [citylab] LAB_CR_CORE_PASS with the core: identity, names, on-duty police only, dispatch to on-duty only, cash only on exact true (1 or a throw is not paid), items; the convar names the core
+[00:00:51] [citylab] LAB_CR_PHANTOM_PASS GetPlayerPed(9999)=9999 on VI:MP, yet GetCoords(no player)=nil and IsArmed(no player)=false
+[00:00:51] [palm6_mdt] [palm6_mdt] desk online — 1 active BOLO(s), 0 active warrant(s), 0 report(s), 0 booking(s), 0 call(s)/24h; contract built-in defaults, case system ONLINE, call log ON
+[00:00:52] [citylab] LAB_CR_EXPORTS_PASS real exports: case #1 (idempotent) + entry + suspect, warrant #1 -> active, GetSummary 1 active, ClaimArrest 0
+[00:00:54] [citylab] LAB_CR_CONSOLE_PASS 19 commands registered by their own resource; run from the console: evidence 7 each asked the core for duty (7 lookups) and refused, mdt 12 stop at its console gate; no script error
+[00:00:54] [citylab] LAB_CR_CLIENT_COMPILE_PASS 4 client scripts compile under VI:MP Lua (not run: client-blocked)
+[00:00:54] [citylab] LAB_CR_PASS palm6_evidence, palm6_robbery, palm6_mdt run on VI:MP as their own resources with only oxmysql (+ a palm6 core for identity/duty/cash)
+[00:00:54] [citylab] P6_OPERATOR_READY
+[wrapper] stopping: STOP requested
+[wrapper] sent console line: STOP
+[wrapper] server exited rc=3221225786 (STOP requested)
+[wrapper] VERDICT PASS rc=0 missing=[] failures=0
