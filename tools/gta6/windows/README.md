@@ -311,6 +311,8 @@ Gaps when it resumes:
 
 ### Up check and VI:MP port: the real C&R resources on VI:MP (cr_res_lab.py), 2026-12-21
 
+**NEVER MERGE INTO FIVEM (Judge, 2026-12-21 00:09Z, GO on 07bf0f6 for the lab only):** this branch deletes the FiveM (Qbox) bridges of palm6_store, palm6_evidence, palm6_robbery and palm6_mdt. It must never be merged into `BlacklineDevs/palm6-server` main while FiveM runs there, even while the deploy is frozen: a manual deploy would break live C&R and the store. The VI:MP versions stay separate resources or go to a separate repo. The core (option A) is held for David: he said hold off on C&R.
+
 David: "make sure we can get in game and its up". As they were (Qbox), `palm6_evidence`, `palm6_robbery` and `palm6_mdt` did **not** start on VI:MP: "cannot start palm6_evidence: its dependency ox_lib did not start" (run cr-real). They are now ported the way `palm6_store` was.
 
 **What changed:**
@@ -362,6 +364,8 @@ Mutants (`cr/mutants/`):
 
 ## Palm6 store: game-side delivery contract (store_lab.py)
 
+> **NEVER MERGE INTO FIVEM (Judge, 2026-12-21 00:09Z, GO on 07bf0f6 for the lab only):** this branch deletes the FiveM (Qbox) bridges of palm6_store, palm6_evidence, palm6_robbery and palm6_mdt. It must never be merged into `BlacklineDevs/palm6-server` main while FiveM runs there, even while the deploy is frozen: a manual deploy would break live C&R and the store. The VI:MP versions stay separate resources or go to a separate repo.
+>
 > **PARKED 2026-12-21 23:41Z** (Kai, relaying David: payments don't matter now, and Palm6 won't host any time soon). Last commit faff694 on `research/gta6-courier-win-20261221`; nothing merged, nothing deployed, checkout stays off.
 >
 > **Done (TESTED in lab6, real code + MariaDB, the web's 0007 DDL verbatim):**

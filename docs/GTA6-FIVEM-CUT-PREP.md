@@ -6,6 +6,8 @@ David, 22:11Z: "we not doing fivem we doing gta 6".
 
 ## PARKED 2026-12-21 23:41Z
 
+**NEVER MERGE INTO FIVEM (Judge, 2026-12-21 00:09Z, GO on 07bf0f6 for the lab only):** this branch deletes the FiveM (Qbox) bridges of palm6_store, palm6_evidence, palm6_robbery and palm6_mdt. It must never be merged into `BlacklineDevs/palm6-server` main while FiveM runs there, even while the deploy is frozen: a manual deploy would break live C&R and the store. The VI:MP versions stay separate resources or go to a separate repo.
+
 David: payments don't matter now, and Palm6 won't host any time soon. Phase 0 (tag) and phase 1 (freeze, merged on `BlacklineDevs/palm6-server` main at b923f4e by GK; 0 runs) stay as they are. Phases 2-7 are parked; phase 2 is on the research branch (23fdb3c), unmerged. D2 (archive) is blocked: the DB credential on file is refused. The live FiveM server's status is unconfirmed: TCP is open, but HTTP resets at the July address.
 
 ## Status 2026-12-21 23:45Z
