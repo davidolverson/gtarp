@@ -1,0 +1,27 @@
+"""Replay LABUI messages from a lab boot log through the production palm6_ui HTML and screenshot each panel.
+REPLAY, not a live game client. argv: chrome.exe, boot log, repo root, output dir."""
+from pathlib import Path
+import json, sys
+from playwright.sync_api import sync_playwright
+chrome, log, repo, out = sys.argv[1:5]
+out = Path(out); out.mkdir(parents=True, exist_ok=True)
+messages = {}
+for line in Path(log).read_text(encoding='utf-8', errors='replace').splitlines():
+    if 'P6_OPERATOR_READY' in line: break
+    if 'LABUI ' in line:
+        d = json.loads(line.split('LABUI ', 1)[1]); messages[d['tag']] = d
+print('tags', sorted(messages))
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path=chrome)
+    page = b.new_page(viewport={'width': 1280, 'height': 720})
+    errors = []; page.on('pageerror', lambda e: errors.append(str(e)))
+    page.add_init_script('window.GetParentResourceName=()=>"citylab";window.fetch=async()=>new Response("ok")')
+    page.goto((Path(repo) / 'resources/[custom]/palm6_ui/web/index.html').resolve().as_uri())
+    page.add_style_tag(content='body{background:#2b3a4a !important}')
+    for tag in ['gangs', 'inventory', 'mdt', 'economy']:
+        page.evaluate('m=>window.postMessage(m,"*")', messages[tag])
+        page.wait_for_selector('#overlay.is-visible', timeout=3000)
+        page.wait_for_timeout(900); p = out / f'REPLAY-panel-{tag}.png'; page.screenshot(path=str(p)); print('saved', p.name)
+        page.keyboard.press('Escape'); page.wait_for_selector('#overlay[aria-hidden=true]', state='attached', timeout=3000)
+    assert not errors, errors
+    b.close()
