@@ -3,7 +3,7 @@
 [00:47:29] clients: VI:MP 0.3.6 or newer (vimp_min_client_version; off lets in any)
 [00:47:29] server log: on: this console also goes to server\server-logs\2026-12-22_00-47-29.log (UTC name; 0 MB there of 500, vimp_server_log_total_mb)
 [00:47:29] integrity: players' games report their program files; only VI:MP's own in mods, nothing unsigned from outside the game's folder (0 allowed, 0 blocked by server.cfg)
-[00:47:29] resources: client files sealed with C:\Users\Mgtda\Projects\gtarp-lab6\view-20261222\server\resources.key
+[00:47:29] resources: client files sealed with <LAB>\view-20261222\server\resources.key
 [00:47:29] resource oxmysql: 1 server script(s), 5 client file(s)
 [00:47:29] resource sessionmanager: 1 server script(s), 0 client file(s)
 [00:47:29] resource spawnmanager: 0 server script(s), 1 client file(s)
